@@ -1,6 +1,7 @@
 // devices.json: added devices with keys. Replaced atomically (.tmp, fsync, rename). Written and parsed device by device, so that
 // a long list does not need a large block of memory. Plain POSIX, no IDF calls.
 #include <errno.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,6 +9,7 @@
 #include <unistd.h>
 #include "ble_core.h"
 #include "ble_filter.h"
+#include "ble_mqtt.h"
 #include "esp_log.h"
 
 static const char *TAG = "ble_store";
@@ -196,11 +198,11 @@ static bool parse(const char *p, list_t *l, bool strict)
 #undef EAT
 }
 
-static void path(char out[80], const char *ext) { snprintf(out, 80, "%s/devices.json%s", s_root, ext); }
+static void path(char out[96], const char *ext) { snprintf(out, 96, "%s/devices.json%s", s_root, ext); }
 
 void ble_store_load(const char *root)
 {
-    char f[80];
+    char f[96];
     struct stat st;
     list_t l = {.disc = BLE_DISC_HA | BLE_DISC_HOMED}; // unknown: assume announced
     s_dirty = s_failed = s_unread = false;
@@ -238,7 +240,7 @@ void ble_store_load(const char *root)
 
 const char *ble_store_save(void)
 {
-    char tmp[80], f[80];
+    char tmp[96], f[96];
     ble_out_t o = {0};
     const ble_dev_t *d;
     if (!s_root[0] && !s_unread) { s_dirty = false; return NULL; }
@@ -400,12 +402,28 @@ static void backup(void (*fn)(void *), backup_t *b)
         if (e != ESP_OK) b->err = e;
         return;
     }
+    static atomic_bool busy; // backup and ble_mqtt_offline() come from different tasks
+    while (atomic_exchange(&busy, true)) usleep(10000);
     ble_store_load(b->root); // the parser is off: the table is only borrowed
     if (s_unread) b->err = ESP_FAIL;
     else fn(b);
     list_t l = {0};
     ble_dev_swap(&l.p, &l.n);
     ble_dev_free_list(l.p, l.n);
+    busy = false;
+}
+static void offline_(void *arg)
+{
+    const ble_dev_t *d;
+    for (int i = 0; (d = ble_dev_at(i)); i++)
+        if (!d->gone && !ble_mqtt_dev_offline(d)) return;
+    ((backup_t *)arg)->err = ESP_OK;
+}
+bool ble_mqtt_offline(const char *root)
+{
+    backup_t b = {.root = root, .err = ESP_FAIL};
+    if (!ble_started()) backup(offline_, &b);
+    return b.err == ESP_OK;
 }
 char *xzg_ble_export(const char *root)
 {

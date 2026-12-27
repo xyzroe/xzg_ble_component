@@ -6,7 +6,8 @@ Contract between the parser (`CONFIG_XZG_BLE_PARSE`), its host application and t
 ## Host application
 1. `ble_mqtt_set_io()`, then `xzg_ble_start()` **instead of** `xzg_ble_proxy_start()`: only one of them can own NimBLE. Neither wanted: `xzg_ble_release_memory()`.
 2. `ble_http_register()` when the web server runs; `ble_mqtt_on_connect()` / `ble_mqtt_on_ha_birth()` from the MQTT event handler.
-3. `notify` = browser stream, `change` = automations. `xzg_ble_export()` / `xzg_ble_import()` = backup.
+3. Started without the parser (proxy, off): `ble_mqtt_offline(root)` after an MQTT connect, once per start. Else its devices stay online with old values.
+4. `notify` = browser stream, `change` = automations. `xzg_ble_export()` / `xzg_ble_import()` = backup.
 
 ## Values
 `include/ble_props.h` is the only list: JSON key, kind, decimals, unit, Home Assistant class, HOMEd name. The decoders convert to its unit

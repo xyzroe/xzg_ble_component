@@ -55,6 +55,7 @@ void ble_mqtt_due(ble_dev_t *d, uint8_t what); // STATE: when pub_s allows, STAT
                                                // AVAIL: online changed, CONFIG: new slot, name, model, enabled
 void ble_mqtt_event(const ble_dev_t *d, const ble_slot_t *v); // sent at once; dropped without a connection
 bool ble_mqtt_gone(ble_dev_t *d);          // clears configs, state and availability of a deleted device; true = done, forget it
+bool ble_mqtt_dev_offline(const ble_dev_t *d); // for ble_mqtt_offline(), the parser does not run
 void ble_mqtt_tick(void);                  // about every 100 ms
 
 // ---- JSON writer (core/ble_out.c), any task ----

@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "ble_core.h"
+#include "ble_mqtt.h"
 
 // ---- what ble_task.c and mqtt/ do on the board ----
 static uint32_t now = 1000;
@@ -51,6 +52,13 @@ void ble_mqtt_event(const ble_dev_t *d, const ble_slot_t *v)
 }
 bool ble_mqtt_gone(ble_dev_t *d) { if (mqtt_up) put_("cleared"); return mqtt_up; }
 void ble_mqtt_tick(void) {}
+bool ble_mqtt_dev_offline(const ble_dev_t *d)
+{
+    char b[32];
+    snprintf(b, sizeof(b), "off %02x", d->mac[5]);
+    if (mqtt_up) put_(b);
+    return mqtt_up;
+}
 static void on_change(const ble_change_t *c)
 {
     char b[128];
@@ -659,8 +667,21 @@ static void t_backup(void)
     y = xzg_ble_export(root);
     assert(!strcmp(x, y) && !ble_dev_at(0));
     free(y);
+    // the host runs without the parser: its devices become offline, the deleted one is not touched, nothing is written
+    y = strdup(slurp());
+    const bool up = mqtt_up;
+    mqtt_up = true;
+    log_[0] = 0;
+    assert(ble_mqtt_offline(root) && !ble_dev_at(0));
+    LOG("off 03|off 04|");
+    mqtt_up = false;
+    assert(!ble_mqtt_offline(root) && !ble_dev_at(0));
+    mqtt_up = up;
+    assert(ble_mqtt_offline("/nonexistent/ble") && !strcmp(y, slurp()));
+    free(y);
     boot();
     assert(ble_dev_count(false) == 2 && ble_dev_count(true) == 1 && ble_store_disc() == 1);
+    assert(!ble_mqtt_offline(root) && ble_dev_count(false) == 2); // it runs: they are its own
     unlink(file);
     drop();
     assert(xzg_ble_import(root, x) == ESP_OK && slurp() && !strstr(slurp(), "gone"));

@@ -21,14 +21,15 @@ const ble_mqtt_io_t *ble_mqtt_io(void) { return s_io; }
 void ble_mqtt_on_connect(void) { s_connect = true; }
 void ble_mqtt_on_ha_birth(void) { s_birth = true; }
 
-static bool pub(const ble_dev_t *d, const char *leaf, const char *data, int qos, bool retain)
+static bool send(const ble_dev_t *d, const char *leaf, const char *data, int qos, bool retain)
 {
     char t[128];
     const char *b = s_io && s_io->base ? s_io->base() : NULL;
-    if (!s_up || !s_io || !s_io->pub) return false;
+    if (!s_io || !s_io->pub) return false;
     snprintf(t, sizeof(t), "%s/ble/%s/%s", b ? b : "XZG", d->id, leaf);
     return s_io->pub(t, data, (int)strlen(data), qos, retain) >= 0;
 }
+static bool pub(const ble_dev_t *d, const char *leaf, const char *data, int qos, bool retain) { return s_up && send(d, leaf, data, qos, retain); }
 static bool failed(void)
 {
     s_retry = true;
@@ -94,6 +95,8 @@ void ble_mqtt_event(const ble_dev_t *d, const ble_slot_t *v)
     if (!o.fail) pub(d, leaf, o.p, 0, false);
     free(o.p);
 }
+
+bool ble_mqtt_dev_offline(const ble_dev_t *d) { return send(d, "avail", "offline", 0, true); }
 
 bool ble_mqtt_gone(ble_dev_t *d)
 {

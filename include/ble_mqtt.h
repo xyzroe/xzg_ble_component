@@ -22,6 +22,10 @@ void ble_mqtt_set_io(const ble_mqtt_io_t *io); // before xzg_ble_start(); pointe
 void ble_mqtt_on_connect(void);  // every (re)connect: availability, states, discovery
 void ble_mqtt_on_ha_birth(void); // <ha prefix>/status = "online": Home Assistant configs again
 
+// The parser does not run in this mode of the host: its devices in <root>/devices.json become "offline" (retained), so that no frozen
+// values stay. Any task, connected, after ble_mqtt_set_io(). false = not everything was sent, call it again after the next connect.
+bool ble_mqtt_offline(const char *root);
+
 #ifdef __cplusplus
 }
 #endif

@@ -293,6 +293,15 @@ static void t_restart(void)
     OK(!ret(DEV "state"));
     EQ(ret("XZG/ble/a4c138010204/avail"), "online");
     EQ(ret("XZG/ble/a4c138010204/state"), "{\"rssi\":null,\"presence\":false}");
+    ble_mqtt_reset(); // the host started without the parser
+    EQ(ret("XZG/ble/a4c138010204/avail"), "online");
+    OK(ble_mqtt_dev_offline(b));
+    EQ(ret("XZG/ble/a4c138010204/avail"), "offline");
+    s_offline = true;
+    OK(!ble_mqtt_dev_offline(b));
+    s_offline = false;
+    ble_mqtt_on_connect();
+    run(3000);
     s_nlog = 0;
     ble_mqtt_on_connect(); // the broker may have forgotten everything
     run(3000);
