@@ -75,9 +75,24 @@ menu "XZG BLE"
         depends on XZG_BLE_PARSE
 
     config XZG_BLE_MIN_FREE_HEAP
-        int "Free internal heap needed to start the parser, bytes"
+        int "Free internal heap needed to start Bluetooth, bytes"
         default 40000
-        depends on XZG_BLE_PARSE
+        depends on BT_NIMBLE_ENABLED
         help
-            Measured before NimBLE starts. Below this the parser does not run; its devices can still be edited.
+            Measured before NimBLE starts. Below this neither the proxy nor the parser runs; the devices of the parser can still be edited.
+
+    config XZG_BLE_LOW_HEAP
+        int "Stop Bluetooth when the free internal heap stays below for 10 s, bytes"
+        default 10240
+        depends on BT_NIMBLE_ENABLED
+        help
+            Checked from one minute after the start, when the rest of the firmware runs too. Bluetooth then gives its memory back and
+            stays off until the next restart. 0 = off.
+
+    config XZG_BLE_LOW_BLOCK
+        int "The same for the largest free block, bytes"
+        default 6144
+        depends on BT_NIMBLE_ENABLED
+        help
+            Web pages and connections fail when the memory is in small pieces. 0 = off.
 endmenu

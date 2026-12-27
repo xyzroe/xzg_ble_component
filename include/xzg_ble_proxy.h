@@ -73,6 +73,7 @@ typedef struct {
     uint8_t clients;              /* connected Home Assistant API clients */
     uint8_t conn_used, conn_max;  /* GATT connections */
     uint32_t heap_free, heap_min, heap_largest;
+    const char *err;              /* why the proxy does not run: "noMem", "scan"; NULL = no error */
 } xzg_ble_proxy_status_t;
 
 typedef struct {
@@ -83,6 +84,8 @@ typedef struct {
 
 /* Starts the NimBLE host, the scanner and the API server task (which waits for the network by retrying).
  * Call once, after the network stack (netif/lwIP) is initialised. Copies the configuration. */
+/* ESP_ERR_NO_MEM: less free internal heap than CONFIG_XZG_BLE_MIN_FREE_HEAP. The proxy also stops by itself, until the next
+ * restart, when the running firmware is short of memory (CONFIG_XZG_BLE_LOW_HEAP, _LOW_BLOCK): status.err = "noMem". */
 /* To give the Bluetooth memory back instead: xzg_ble_release_memory() in xzg_ble.h. */
 esp_err_t xzg_ble_proxy_start(const xzg_ble_proxy_config_t *cfg);
 bool xzg_ble_proxy_is_running(void);

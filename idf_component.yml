@@ -1,4 +1,4 @@
-version: "0.2.1"
+version: "0.3.0"
 description: "BLE for ESP-IDF (NimBLE): ESPHome Bluetooth proxy, and on-device parser of sensors, buttons, scales and beacons (BTHome, Xiaomi, ATC/pvvx, iBeacon, Eddystone) with MQTT, Home Assistant and HOMEd discovery"
 url: "https://github.com/xyzroe/xzg_ble_component"
 repository: "https://github.com/xyzroe/xzg_ble_component.git"

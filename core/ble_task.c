@@ -58,9 +58,18 @@ static void scan_mode(void)
     s_err = stopped ? "scan" : NULL;
 }
 
+static void check_heap(void)
+{
+    if (!s_running || !ble_heap_low()) return;
+    s_running = false;
+    s_err = "noMem";
+    ble_scan_give_up();
+    ble_dev_all_offline();
+}
+
 static void worker(void *arg)
 {
-    uint32_t last = ble_now_ms();
+    uint32_t last = ble_now_ms(), heap = last;
     for (;;)
     {
         msg_t m;
@@ -86,6 +95,9 @@ static void worker(void *arg)
         ble_store_tick();
         ble_cmd_tick();
         scan_mode();
+        if (last - heap < 1000) continue;
+        heap = last;
+        check_heap();
     }
 }
 

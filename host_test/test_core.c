@@ -332,6 +332,18 @@ static void t_avail(void)
     cfg.avail_min = 1;
     tick(60000);
     HAS("due 03 A-");
+    // the scan is over (no memory): everything goes offline at once and only then
+    ADV(3, BT, 3, {BLE_P_TEMPERATURE, 2});
+    ADV(4, IB, 0xFF, {BLE_P_MAJOR, 7});
+    assert(xzg_ble_online() == 2);
+    log_[0] = 0;
+    ble_dev_all_offline();
+    assert(!xzg_ble_online());
+    HAS("due 03 A-");
+    HAS("due 04 A-|ch presence_1=0");
+    log_[0] = 0;
+    tick(120000);
+    HASNT("due");
 }
 
 static void t_keys(void)

@@ -56,7 +56,8 @@ The parser keeps its list of devices in one file in a directory of the applicati
 - NimBLE enabled (`CONFIG_BT_NIMBLE_ENABLED=y`)
 - Dependencies `espressif/mdns` and `espressif/cjson` (pulled automatically)
 - RAM, proxy: about 40 KB heap for the API server + Bluetooth stack
-- RAM, parser: it starts only with `CONFIG_XZG_BLE_MIN_FREE_HEAP` bytes of free internal heap (40000); below that the devices can only be edited
+- RAM, both: Bluetooth starts only with `CONFIG_XZG_BLE_MIN_FREE_HEAP` bytes of free internal heap. From one minute after the start it stops until the next
+  restart when the rest of the firmware is short of memory for 10 s (`XZG_BLE_LOW_HEAP`, `XZG_BLE_LOW_BLOCK`); the status then says `noMem`. The devices of the parser can still be edited
 - The proxy implements ESPHome native API `XZG_BLE_PROXY_API_VERSION` (see header); it has to be raised when Home Assistant raises its minimum
 
 ## 🚀 Quick start
@@ -67,7 +68,7 @@ Use the component as a git dependency in the `idf_component.yml` of your main co
 dependencies:
   xyzroe/xzg_ble_component:
     git: https://github.com/xyzroe/xzg_ble_component.git
-    version: v0.2.1   # tag, branch or commit
+    version: v0.3.0   # tag, branch or commit
 ```
 
 Enable NimBLE in `sdkconfig.defaults` (see [`examples/basic/sdkconfig.defaults`](examples/basic/sdkconfig.defaults)):
@@ -156,7 +157,9 @@ Pure-C protocol, decoder, device and discovery code is separated from the NimBLE
 | `XZG_BLE_PARSE_MAX_DEV` | 32 | Maximum number of devices (1-128, about 0.5 KB heap each) |
 | `XZG_BLE_PARSE_TASK_STACK` | 5120 | Stack of the worker task in bytes |
 | `XZG_BLE_PARSE_TASK_PRIO` | 4 | Priority of the worker task (1-20) |
-| `XZG_BLE_MIN_FREE_HEAP` | 40000 | Free internal heap needed to start the parser |
+| `XZG_BLE_MIN_FREE_HEAP` | 40000 | Free internal heap needed to start the proxy or the parser |
+| `XZG_BLE_LOW_HEAP` | 10240 | Bluetooth stops when the free internal heap stays below for 10 s; 0 = off |
+| `XZG_BLE_LOW_BLOCK` | 6144 | The same for the largest free block; 0 = off |
 
 ## 🔌 Integration API
 
