@@ -5,6 +5,10 @@ All notable changes to this component are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-27
+
+- Fix: the proxy API port accepts IPv6 clients as well as IPv4.
+
 ## [0.2.0] - 2026-12-27
 
 - New: parser on the device (`CONFIG_XZG_BLE_PARSE`, `xzg_ble.h`), an alternative to the proxy at run time. It decodes BTHome v1/v2, Xiaomi MiBeacon,

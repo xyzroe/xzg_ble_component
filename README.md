@@ -67,7 +67,7 @@ Use the component as a git dependency in the `idf_component.yml` of your main co
 dependencies:
   xyzroe/xzg_ble_component:
     git: https://github.com/xyzroe/xzg_ble_component.git
-    version: v0.2.0   # tag, branch or commit
+    version: v0.2.1   # tag, branch or commit
 ```
 
 Enable NimBLE in `sdkconfig.defaults` (see [`examples/basic/sdkconfig.defaults`](examples/basic/sdkconfig.defaults)):
