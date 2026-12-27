@@ -297,6 +297,17 @@ void ble_dev_adv(const uint8_t mac[6], int8_t rssi, const uint8_t *data, size_t 
     report(d, chg);
 }
 
+static void offline(ble_dev_t *d)
+{
+    ((dev_t_ *)d)->late = true;
+    ble_lock();
+    d->online = false;
+    ble_unlock();
+    ble_mqtt_due(d, BLE_DUE_AVAIL);
+    ble_dev_web(d);
+    report(d, set_all(d, BLE_P_PRESENCE, 0));
+}
+
 static void timeouts(ble_dev_t *d)
 {
     dev_t_ *x = (dev_t_ *)d;
@@ -317,15 +328,13 @@ static void timeouts(ble_dev_t *d)
         ble_dev_web(d);
     }
     if (d->online ? ble_now_ms() - d->seen_ms >= avail : !d->seen && !x->late && ble_now_ms() - x->born_ms >= avail)
-    {
-        x->late = true;
-        ble_lock();
-        d->online = false;
-        ble_unlock();
-        ble_mqtt_due(d, BLE_DUE_AVAIL);
-        ble_dev_web(d);
-        report(d, set_all(d, BLE_P_PRESENCE, 0));
-    }
+        offline(d);
+}
+
+void ble_dev_all_offline(void)
+{
+    for (int i = 0; i < s_n; i++)
+        if (s_p[i]->enabled && !s_p[i]->gone) offline(s_p[i]);
 }
 
 void ble_dev_tick(void)

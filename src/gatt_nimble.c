@@ -440,6 +440,8 @@ static int gap_cb(struct ble_gap_event *ev, void *arg)
 /* ------------------------------------------------------------------ host-thread commands */
 typedef struct { struct ble_npl_event ev; uint8_t kind; uint64_t addr; uint8_t addr_type; op_t op; } cmd_t;
 enum { C_CONNECT, C_DISCONNECT, C_OP, C_PAIR, C_UNPAIR };
+#define CMDQ_N 12
+static uint8_t s_cmds;        /* waiting for the host task (guarded by s_mux). NimBLE asserts when its event pool is empty */
 
 static void cmd_run(struct ble_npl_event *e)
 {
@@ -487,13 +489,28 @@ static void cmd_run(struct ble_npl_event *e)
         enqueue(l, &c->op);
         break;
     }
+    ble_npl_event_deinit(&c->ev); /* else the event is lost from the pool of NimBLE for good */
     free(c);
+    portENTER_CRITICAL(&s_mux);
+    if (s_cmds) s_cmds--;
+    portEXIT_CRITICAL(&s_mux);
 }
 
 static int post(uint8_t kind, uint64_t addr, uint8_t type, const op_t *op)
 {
-    cmd_t *c = calloc(1, sizeof *c);
-    if (!c) return GATT_ERR_FAIL;
+    portENTER_CRITICAL(&s_mux);
+    const bool full = s_cmds >= CMDQ_N && kind != C_DISCONNECT; /* a link must always be released */
+    if (!full) s_cmds++;
+    portEXIT_CRITICAL(&s_mux);
+    cmd_t *c = full ? NULL : calloc(1, sizeof *c);
+    if (!c) {
+        ESP_LOGW(TAG, "command refused: %s", full ? "queue full" : "no memory");
+        if (full) return GATT_ERR_FAIL;
+        portENTER_CRITICAL(&s_mux);
+        s_cmds--;
+        portEXIT_CRITICAL(&s_mux);
+        return GATT_ERR_FAIL;
+    }
     c->kind = kind; c->addr = addr; c->addr_type = type;
     if (op) c->op = *op;
     ble_npl_event_init(&c->ev, cmd_run, c);
@@ -556,7 +573,12 @@ static void reset_links(void)
 static void poll_(void *c, uint32_t now)
 {
     (void)c; (void)now;
-    if (!ble_scan_is_running() && s_used) reset_links();
+    if (!ble_scan_is_running()) {
+        if (s_used) reset_links();
+        portENTER_CRITICAL(&s_mux);
+        s_cmds = 0; /* the queue is gone too */
+        portEXIT_CRITICAL(&s_mux);
+    }
     for (;;) {
         oev_t e;
         portENTER_CRITICAL(&s_mux);

@@ -44,6 +44,7 @@ typedef struct {
 
 // Starts NimBLE, the scan and the worker task. Call once, instead of xzg_ble_proxy_start(). The struct and the string are copied.
 // ESP_ERR_NO_MEM: less free heap than CONFIG_XZG_BLE_MIN_FREE_HEAP; the devices can still be listed and edited.
+// Short of memory later (CONFIG_XZG_BLE_LOW_HEAP, _LOW_BLOCK): the scan stops until the next restart, status "err":"noMem", devices offline.
 // ESP_ERR_NOT_SUPPORTED: built without CONFIG_XZG_BLE_PARSE.
 esp_err_t xzg_ble_start(const xzg_ble_config_t *cfg);
 

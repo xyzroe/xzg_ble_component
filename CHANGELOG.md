@@ -5,6 +5,14 @@ All notable changes to this component are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
+- About 10 KB less internal RAM for the proxy on boards with PSRAM: the API server and the advertisement ring go there.
+- New: Bluetooth stops until the next restart, and gives its memory back, when the rest of the firmware is short of internal memory
+  for 10 seconds (`CONFIG_XZG_BLE_LOW_HEAP`, `CONFIG_XZG_BLE_LOW_BLOCK`). Both modes report `noMem`: `err` in `xzg_ble_proxy_status_t` and in the status of the parser.
+- Fix: the device restarted after some dozens of GATT commands (read, write, notify, connect): each one took an event of NimBLE for good.
+- Changed: the proxy checks `CONFIG_XZG_BLE_MIN_FREE_HEAP` at the start too, as the parser does.
+
 ## [0.2.1] - 2026-12-27
 
 - Fix: the proxy API port accepts IPv6 clients as well as IPv4.

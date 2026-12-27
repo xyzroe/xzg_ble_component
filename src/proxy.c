@@ -1,6 +1,7 @@
 /* ESPHome BLE proxy: service layer (config -> scanner + API server task + entities + mDNS). */
 #include "xzg_ble_proxy.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -34,6 +35,7 @@ static struct {
 } s_str;
 static uint8_t s_psk[32];
 static bool s_has_psk, s_started, s_api_up;
+static const char *s_err;
 static ble_scan_cfg_t s_scan_cfg;
 static api_server_t *s_srv;
 static api_server_cfg_t s_api_cfg; /* api_server_start() clears *s_srv before copying the cfg */
@@ -147,7 +149,14 @@ static uint32_t e_dropped(void *c)
     return st.filter.seen - st.filter.accepted;
 }
 static uint32_t e_heap(void *c) { (void)c; return (uint32_t)heap_caps_get_free_size(MALLOC_CAP_8BIT); }
-static uint32_t e_clients(void *c) { (void)c; return s_srv ? api_server_client_count(s_srv) : 0; }
+static unsigned client_count(void) /* any task: s_srv goes away in give_up() */
+{
+    portENTER_CRITICAL(&s_mux);
+    const unsigned n = s_srv ? api_server_client_count(s_srv) : 0;
+    portEXIT_CRITICAL(&s_mux);
+    return n;
+}
+static uint32_t e_clients(void *c) { (void)c; return client_count(); }
 static uint32_t e_conns(void *c) { (void)c; return gatt_nimble_used(); }
 static int e_push(void *c, uint16_t id, const uint8_t *b, size_t n)
 {
@@ -198,6 +207,28 @@ static int cb_get_entity(void *c, size_t i, uint8_t *b, size_t cap, uint16_t *id
 static int cb_get_state(void *c, size_t i, uint8_t *b, size_t cap, uint16_t *id) { (void)c; return entities_get_state(&s_ent, i, b, cap, id); }
 static int cb_unhandled(void *c, uint16_t t, const uint8_t *b, size_t n) { (void)c; return entities_handle_msg(&s_ent, t, b, n); }
 
+/* The rest of the firmware needs the memory more: no proxy until the next restart. Ends the API task. */
+static void give_up(void)
+{
+    s_err = "noMem";
+    s_started = false;
+#if CONFIG_XZG_BLE_PROXY_MDNS
+    mdns_service_remove("_esphomelib", "_tcp");
+#endif
+    api_server_t *srv = s_srv;
+    portENTER_CRITICAL(&s_mux);
+    s_api_up = false;
+    s_srv = NULL;
+    s_rate = 0;
+    portEXIT_CRITICAL(&s_mux);
+    api_server_stop(srv);
+    ble_scan_give_up();
+    free(srv);
+    free(s_ring);
+    s_ring = NULL;
+    vTaskDelete(NULL);
+}
+
 static void api_task(void *arg)
 {
     (void)arg;
@@ -211,7 +242,7 @@ static void api_task(void *arg)
              s_has_psk ? "(Noise)" : "(plaintext)");
     log_heap("api started");
     s_api_up = true;
-    uint32_t last_rate = now_ms(), last_log = last_rate;
+    uint32_t last_rate = now_ms(), last_log = last_rate, last_heap = last_rate;
     for (;;) {
         api_server_poll(s_srv, 40);
         for (;;) {
@@ -235,6 +266,10 @@ static void api_task(void *arg)
             last_rate = t;
         }
         entities_tick(&s_ent, t);
+        if (t - last_heap >= 1000) {
+            last_heap = t;
+            if (ble_heap_low()) give_up();
+        }
         if (t - last_log >= 10000) {
             last_log = t;
             ESP_LOGI(TAG, "api hwm=%u cl=%u", (unsigned)uxTaskGetStackHighWaterMark(NULL), api_server_client_count(s_srv));
@@ -248,6 +283,13 @@ esp_err_t xzg_ble_proxy_start(const xzg_ble_proxy_config_t *cfg)
 {
     if (!cfg) return ESP_ERR_INVALID_ARG;
     if (s_started) return ESP_ERR_INVALID_STATE;
+
+    const size_t heap = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (heap < CONFIG_XZG_BLE_MIN_FREE_HEAP) {
+        ESP_LOGE(TAG, "not started: %u bytes of free heap, %d needed", (unsigned)heap, CONFIG_XZG_BLE_MIN_FREE_HEAP);
+        s_err = "noMem";
+        return ESP_ERR_NO_MEM;
+    }
 
     s_cfg = *cfg;
 #define CPY(dst, src, def) strlcpy(s_str.dst, (src) && *(src) ? (src) : (def), sizeof s_str.dst)
@@ -292,11 +334,13 @@ esp_err_t xzg_ble_proxy_start(const xzg_ble_proxy_config_t *cfg)
     sc.on_adv = on_adv;
     s_scan_cfg = sc;
 
-    if (!s_ring) s_ring = heap_caps_calloc(RING_N, sizeof *s_ring, MALLOC_CAP_8BIT);
+    /* calloc(): the larger blocks go to PSRAM when the board has some. heap_caps_calloc(MALLOC_CAP_8BIT) would take internal RAM first */
+    if (!s_ring) s_ring = calloc(RING_N, sizeof *s_ring);
     const gatt_backend_t *gatt = gatt_nimble_get(cfg->max_connections ? cfg->max_connections : 2);
-    s_srv = s_ring && gatt ? heap_caps_calloc(1, sizeof(api_server_t), MALLOC_CAP_8BIT) : NULL;
+    s_srv = s_ring && gatt ? calloc(1, sizeof(api_server_t)) : NULL;
     if (!s_srv) {
         ESP_LOGE(TAG, "api oom %u B", (unsigned)sizeof(api_server_t));
+        s_err = "noMem";
         return ESP_ERR_NO_MEM;
     }
 
@@ -305,8 +349,9 @@ esp_err_t xzg_ble_proxy_start(const xzg_ble_proxy_config_t *cfg)
     log_heap("after start");
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "scan start failed: %s", esp_err_to_name(e));
-        heap_caps_free(s_srv);
+        free(s_srv);
         s_srv = NULL;
+        s_err = e == ESP_ERR_NO_MEM ? "noMem" : "scan";
         return e;
     }
 
@@ -347,8 +392,9 @@ esp_err_t xzg_ble_proxy_start(const xzg_ble_proxy_config_t *cfg)
     if (xTaskCreate(api_task, "ble_proxy", stack, NULL, CONFIG_XZG_BLE_PROXY_TASK_PRIORITY, NULL) != pdPASS) {
         ESP_LOGE(TAG, "api task failed");
         ble_scan_stop();
-        heap_caps_free(s_srv);
+        free(s_srv);
         s_srv = NULL;
+        s_err = "noMem";
         return ESP_ERR_NO_MEM;
     }
     s_started = true;
@@ -387,7 +433,8 @@ void xzg_ble_proxy_get_status(xzg_ble_proxy_status_t *o)
     o->adv_rate = (uint32_t)(s_rate + 0.5f);
     o->adv_seen = st.filter.seen;
     o->adv_dropped = st.filter.seen - st.filter.accepted;
-    o->clients = s_srv ? api_server_client_count(s_srv) : 0;
+    o->err = s_err;
+    o->clients = client_count();
     o->conn_used = s_started ? gatt_nimble_used() : 0;
     o->conn_max = s_started ? gatt_nimble_limit() : 0;
     o->heap_free = heap_caps_get_free_size(MALLOC_CAP_8BIT);

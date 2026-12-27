@@ -16,6 +16,7 @@ void ble_dev_restart(ble_dev_t *d);            // added or switched on: the time
 void ble_dev_disabled(ble_dev_t *d);
 void ble_dev_web(ble_dev_t *d);                // ble_dev to the browser, soon
 void ble_dev_adv(const uint8_t mac[6], int8_t rssi, const uint8_t *data, size_t len);
+void ble_dev_all_offline(void);                // the scan is over
 void ble_dev_tick(void);                       // about every 100 ms, also calls ble_mqtt_tick()
 
 // ---- ble_store.c ----

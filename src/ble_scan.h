@@ -40,6 +40,11 @@ esp_err_t ble_scan_start(const ble_scan_cfg_t *cfg);
 esp_err_t ble_scan_stop(void);
 /* Passive / active scan without restarting the host (the proxy restarts it instead). */
 esp_err_t ble_scan_set_active(bool active);
+/* Free internal RAM is too small for the rest of the firmware for 10 s (CONFIG_XZG_BLE_LOW_HEAP, CONFIG_XZG_BLE_LOW_BLOCK).
+ * Call about once a second from one task; false in the first minute, while the firmware still starts. */
+bool      ble_heap_low(void);
+/* Stops Bluetooth and gives all its memory back; it can start again only after a restart. Not from the host task. */
+void      ble_scan_give_up(void);
 bool      ble_scan_is_running(void);
 void      ble_scan_get_stats(ble_scan_stats_t *out);
 

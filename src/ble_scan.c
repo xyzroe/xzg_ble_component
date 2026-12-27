@@ -3,12 +3,14 @@
 #include "xzg_ble.h"
 #include <stdlib.h>
 #include <string.h>
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_bt.h"
 #include "nvs_flash.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
@@ -153,6 +155,33 @@ esp_err_t xzg_ble_release_memory(void)
 #else
     return esp_bt_mem_release(ESP_BT_MODE_BLE);   /* BLE-only controller (ESP32-S3/C3/...) */
 #endif
+}
+
+#define LOW_GRACE_MS 60000
+#define LOW_ROUNDS 10
+bool ble_heap_low(void)
+{
+    static uint32_t t0;
+    static uint8_t low;
+    const uint32_t t = now_ms() | 1;
+    if (!t0) t0 = t;
+    if (t - t0 < LOW_GRACE_MS) return false;
+    const int now = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    const int block = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    /* lasting, not the lowest value ever: a short dip while everything starts does no harm */
+    low = now < CONFIG_XZG_BLE_LOW_HEAP || block < CONFIG_XZG_BLE_LOW_BLOCK ? low + 1 : 0;
+    if (low < LOW_ROUNDS) return false;
+    ESP_LOGE(TAG, "not enough internal memory (%d bytes free, largest block %d): Bluetooth stops until the next restart", now, block);
+    return true;
+}
+
+void ble_scan_give_up(void)
+{
+    if (s_running) ble_scan_stop();
+    vTaskDelay(pdMS_TO_TICKS(200)); /* the host task ends by itself and still uses the memory released below */
+    esp_err_t e = xzg_ble_release_memory();
+    ESP_LOGW(TAG, "stopped, memory released: %s, free %u bytes", esp_err_to_name(e),
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
 }
 
 bool ble_scan_is_running(void) { return s_running; }
