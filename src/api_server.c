@@ -63,19 +63,35 @@ int api_server_start(api_server_t *s, const api_server_cfg_t *cfg) {
     for (int i = 0; i < GATT_MAX_CONN; i++) s->gconn[i].owner = -1;
     s->misc_client = -1;
     gatt_attach(s);
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    // Dual-stack: one IPv6 socket also takes IPv4 clients (as ::ffff:a.b.c.d); plain IPv4 when IPv6 is not built in.
+    int fd = socket(AF_INET6, SOCK_STREAM, 0);
+    bool v6 = fd >= 0;
+    if (!v6) fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return -2;
     int one = 1;
     setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
-    struct sockaddr_in a;
-    memset(&a, 0, sizeof a);
-    a.sin_family = AF_INET;
-    a.sin_addr.s_addr = htonl(INADDR_ANY);
-    a.sin_port = htons(port);
-    if (bind(fd, (struct sockaddr *)&a, sizeof a) < 0 || listen(fd, 4) < 0) { close(fd); return -3; }
-    socklen_t l = sizeof a;
-    getsockname(fd, (struct sockaddr *)&a, &l);
-    s->port = ntohs(a.sin_port);
+    struct sockaddr_storage ss;
+    socklen_t sl;
+    memset(&ss, 0, sizeof ss);
+    if (v6) {
+        int off = 0;
+        setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &off, sizeof off);
+        struct sockaddr_in6 *a6 = (struct sockaddr_in6 *)&ss;
+        a6->sin6_family = AF_INET6;
+        a6->sin6_addr = in6addr_any;
+        a6->sin6_port = htons(port);
+        sl = sizeof *a6;
+    } else {
+        struct sockaddr_in *a4 = (struct sockaddr_in *)&ss;
+        a4->sin_family = AF_INET;
+        a4->sin_addr.s_addr = htonl(INADDR_ANY);
+        a4->sin_port = htons(port);
+        sl = sizeof *a4;
+    }
+    if (bind(fd, (struct sockaddr *)&ss, sl) < 0 || listen(fd, 4) < 0) { close(fd); return -3; }
+    socklen_t l = sizeof ss;
+    getsockname(fd, (struct sockaddr *)&ss, &l);
+    s->port = ntohs(v6 ? ((struct sockaddr_in6 *)&ss)->sin6_port : ((struct sockaddr_in *)&ss)->sin_port);
     set_nb(fd);
     s->listen_fd = fd;
     return 0;
