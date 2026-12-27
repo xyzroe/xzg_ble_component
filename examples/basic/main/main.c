@@ -4,7 +4,7 @@
 #include "esp_wifi.h"
 #include "mdns.h"
 #include "nvs_flash.h"
-#include "xzg_btproxy_esphome.h"
+#include "xzg_ble_proxy.h"
 
 #define WIFI_SSID CONFIG_EXAMPLE_WIFI_SSID
 #define WIFI_PASS CONFIG_EXAMPLE_WIFI_PASSWORD
@@ -25,10 +25,10 @@ void app_main(void)
 
     ESP_ERROR_CHECK(mdns_init());
 
-    xzg_btproxy_config_t cfg = XZG_BTPROXY_CONFIG_DEFAULT();
+    xzg_ble_proxy_config_t cfg = XZG_BLE_PROXY_CONFIG_DEFAULT();
     cfg.node_name = "ble-proxy";
     cfg.rssi_min = -95;
     cfg.dedupe_ms = 1000;
-    ESP_ERROR_CHECK(xzg_btproxy_start(&cfg)); // the API task retries until the network is up
-    xzg_btproxy_mdns_register();
+    ESP_ERROR_CHECK(xzg_ble_proxy_start(&cfg)); // the API task retries until the network is up
+    xzg_ble_proxy_mdns_register();
 }

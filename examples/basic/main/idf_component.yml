@@ -1,5 +1,5 @@
 dependencies:
   espressif/mdns: ">=1.0"
-  xyzroe/xzg_btproxy_esphome:
+  xyzroe/xzg_ble_component:
     version: "*"
     override_path: "../../.."

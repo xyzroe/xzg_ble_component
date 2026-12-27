@@ -9,6 +9,15 @@ make -f host_test/Makefile.filter test   # advert filter
 make -f host_test/Makefile.frame test    # framing
 ```
 
+Parser (address and undefined-behaviour sanitizers):
+
+```sh
+sh host_test/run_parse.sh   # decoders, needs OpenSSL for AES-CCM
+sh host_test/run_core.sh    # devices, store, commands
+sh host_test/run_mqtt.sh    # topics, discovery, REST; UPDATE=1 writes new golden files
+sh host_test/run_py.sh      # py_test against the API server with a fake GATT backend
+```
+
 From this directory:
 
 ```sh
