@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 mkdir -p build golden
 F="-std=gnu11 -g -O1 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers -fsanitize=address,undefined -fno-sanitize-recover=undefined"
 DEC=$(ls ../parse/*.c | grep -v ble_ccm.c)
-${CC:-cc} $F -DBLE_HOST_TEST -Istub -I../include -I../parse -I../core -I../mqtt -o build/test_mqtt test_mqtt.c ../mqtt/*.c ../api/ble_http.c ../core/ble_out.c $DEC
+${CC:-cc} $F -DBLE_HOST_TEST -Istub -I../include -I../parse -I../core -I../mqtt -o build/test_mqtt test_mqtt.c ../mqtt/*.c ../api/ble_http.c ../core/ble_out.c $DEC -lm
 ./build/test_mqtt
 python3 -I -c '
 import glob, json
