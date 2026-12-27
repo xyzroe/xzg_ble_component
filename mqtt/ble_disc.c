@@ -148,6 +148,8 @@ void ble_disc_tick(void)
             if (d->gone || !*due(d, k)) continue;
             const bool ok = send(k, d, s_sys[k].on);
             if (ok) *due(d, k) = 0;
+            // HOMEd does not read the retained state again when a known device gets a new value
+            if (ok && k && s_sys[k].on && d->pub_ms) ble_mqtt_due(d, BLE_DUE_STATE | BLE_DUE_NOW);
             s_last_ms = now;
             s_wait = ok ? RATE_MS : RETRY_MS;
             return;

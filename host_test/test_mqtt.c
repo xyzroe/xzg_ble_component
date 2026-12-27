@@ -296,7 +296,7 @@ static void t_restart(void)
     s_nlog = 0;
     ble_mqtt_on_connect(); // the broker may have forgotten everything
     run(3000);
-    OK(logged("/avail") == 2 && logged("/state") == 1 && logged("/config") == 2 && logged("homed/") == 2);
+    OK(logged("/avail") == 2 && logged("/state") == 2 && logged("/config") == 2 && logged("homed/") == 2);
 }
 static void t_discovery(void)
 {
@@ -317,6 +317,9 @@ static void t_discovery(void)
     OK(!logged("/config"));
     run(1000);
     OK(logged("/config") == 1 && logged("homed/custom") == 1 && strstr(ret(HA), "\"battery\":{") && strstr(ret(HOMED), "\"battery\","));
+    int at = 0, cfg = 0; // the state again after the definition of HOMEd
+    for (int i = 0; i < s_nlog; i++) { if (strstr(s_log[i].topic, "homed/")) cfg = i; if (strstr(s_log[i].topic, "/state")) at = i; }
+    OK(at > cfg);
     // Home Assistant restarted
     s_nlog = 0;
     ble_mqtt_on_ha_birth();
@@ -388,7 +391,7 @@ static void t_many(void) // rates with a full table
     reset();
     while (s_n < 32) val(add("Sensor", "", BLE_FMT_BTHOME), BLE_P_TEMPERATURE, 1, true, 2140);
     ble_mqtt_on_connect();
-    run(20000);
+    run(30000);
     OK(retained("XZG/ble/") == 64 && retained("homeassistant/") == 32 && retained("homed/") == 32);
     uint32_t cfg = 0;
     for (int i = 0, same = 0; i < s_nlog; i++)
