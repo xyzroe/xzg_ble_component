@@ -18,8 +18,18 @@ jobs:
           make -f host_test/Makefile.frame test
           make -C host_test test
           make -C host_test -f Makefile.msgs test
+      - name: Parser
+        run: |
+          SSL=/usr sh host_test/run_parse.sh
+          sh host_test/run_core.sh
+          sh host_test/run_mqtt.sh
       - name: Server build (ASan)
         run: make -C host_test -f Makefile.server asan SSL=/usr
+      - name: Python checks against the server
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q -r py_test/requirements.txt
+          PY=/tmp/venv/bin/python SSL=/usr sh host_test/run_py.sh
 
   build-example:
     runs-on: ubuntu-latest

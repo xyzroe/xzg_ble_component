@@ -1,46 +1,83 @@
-menu "XZG ESPHome Bluetooth proxy"
-    config XZG_BTPROXY
-        bool "Enable ESPHome BLE proxy component"
+menu "XZG BLE"
+    config XZG_BLE_PROXY
+        bool "ESPHome Bluetooth proxy"
         default y
         depends on BT_NIMBLE_ENABLED
         select MBEDTLS_CHACHA20_C
         select MBEDTLS_CHACHAPOLY_C
         help
             Builds the ESPHome Bluetooth proxy (NimBLE scanner + ESPHome native API server).
-            Nothing runs until the application calls xzg_btproxy_start().
+            Nothing runs until the application calls xzg_ble_proxy_start().
             Selects ChaCha20-Poly1305 in mbedTLS (needed by the Noise-encrypted API).
 
-    config XZG_BTPROXY_MAX_CLIENTS
+    config XZG_BLE_PROXY_MAX_CLIENTS
         int "Maximum simultaneous API clients"
         range 1 4
         default 2
-        depends on XZG_BTPROXY
+        depends on XZG_BLE_PROXY
         help
             Home Assistant opens one connection per proxy; extra slots serve other tools.
             Each client costs about 4.5 KB of RAM (heap, allocated when the proxy starts).
 
-    config XZG_BTPROXY_TX_QUEUE
+    config XZG_BLE_PROXY_TX_QUEUE
         int "Per-client transmit queue size (bytes)"
         range 1024 16384
         default 3072
-        depends on XZG_BTPROXY
+        depends on XZG_BLE_PROXY
 
-    config XZG_BTPROXY_TASK_STACK
+    config XZG_BLE_PROXY_TASK_STACK
         int "API task stack size (bytes)"
         range 4096 16384
         default 7168
-        depends on XZG_BTPROXY
+        depends on XZG_BLE_PROXY
         help
             With Noise encryption the task needs about 2 KB more (added automatically).
 
-    config XZG_BTPROXY_TASK_PRIORITY
+    config XZG_BLE_PROXY_TASK_PRIORITY
         int "API task priority"
         range 1 20
         default 4
-        depends on XZG_BTPROXY
+        depends on XZG_BLE_PROXY
 
-    config XZG_BTPROXY_MDNS
+    config XZG_BLE_PROXY_MDNS
         bool "mDNS advertisement support (needs espressif/mdns)"
         default y
-        depends on XZG_BTPROXY
+        depends on XZG_BLE_PROXY
+
+    config XZG_BLE_PARSE
+        bool "Parser: sensors, buttons, scales and beacons to MQTT"
+        default y
+        depends on BT_NIMBLE_ENABLED
+        select MBEDTLS_CCM_C
+        help
+            Decodes advertisements on the device (contract: docs/BLE_INTERFACES.md): MQTT, Home Assistant and HOMEd discovery,
+            REST API. Nothing runs until the application calls xzg_ble_start(). Off: no code of the parser is linked.
+
+    config XZG_BLE_PARSE_MAX_DEV
+        int "Maximum number of devices"
+        range 1 128
+        default 32
+        depends on XZG_BLE_PARSE
+        help
+            About 0.5 KB of heap for each added device.
+
+    config XZG_BLE_PARSE_TASK_STACK
+        int "Stack of the worker task, bytes"
+        default 5120
+        depends on XZG_BLE_PARSE
+        help
+            File writes, discovery and the callbacks of the host run in this task.
+
+    config XZG_BLE_PARSE_TASK_PRIO
+        int "Priority of the worker task"
+        range 1 20
+        default 4
+        depends on XZG_BLE_PARSE
+
+    config XZG_BLE_MIN_FREE_HEAP
+        int "Free internal heap needed to start the parser, bytes"
+        default 40000
+        depends on XZG_BLE_PARSE
+        help
+            Measured before NimBLE starts. Below this the parser does not run; its devices can still be edited.
 endmenu

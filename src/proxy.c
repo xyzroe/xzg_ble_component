@@ -1,5 +1,5 @@
 /* ESPHome BLE proxy: service layer (config -> scanner + API server task + entities + mDNS). */
-#include "xzg_btproxy_esphome.h"
+#include "xzg_ble_proxy.h"
 #include <stdio.h>
 #include <string.h>
 #include "esp_heap_caps.h"
@@ -13,7 +13,7 @@
 #include "ble_scan.h"
 #include "entities.h"
 #include "gatt_nimble.h"
-#if CONFIG_XZG_BTPROXY_MDNS
+#if CONFIG_XZG_BLE_PROXY_MDNS
 #include "mdns.h"
 #endif
 
@@ -24,7 +24,7 @@ static const char *TAG = "ble_proxy";
 
 typedef struct { uint64_t addr; int8_t rssi; uint32_t ts; } dev_slot_t;
 
-static xzg_btproxy_config_t s_cfg;           /* string pointers point into s_str below */
+static xzg_ble_proxy_config_t s_cfg;           /* string pointers point into s_str below */
 static struct {
     char node[32], server_info[32], project_name[48], project_version[32], model[32], manufacturer[32], network[12];
     char friendly_name[32];
@@ -244,7 +244,7 @@ static void api_task(void *arg)
 }
 
 /* ---------------------------------------------------------------- public API */
-esp_err_t xzg_btproxy_start(const xzg_btproxy_config_t *cfg)
+esp_err_t xzg_ble_proxy_start(const xzg_ble_proxy_config_t *cfg)
 {
     if (!cfg) return ESP_ERR_INVALID_ARG;
     if (s_started) return ESP_ERR_INVALID_STATE;
@@ -320,12 +320,12 @@ esp_err_t xzg_btproxy_start(const xzg_btproxy_config_t *cfg)
     c->server_info = s_str.server_info;
     c->mac_address = s_str.mac;
     c->bluetooth_mac_address = s_str.btmac;
-    c->esphome_version = XZG_BTPROXY_API_VERSION;
+    c->esphome_version = XZG_BLE_PROXY_API_VERSION;
     c->project_name = s_str.project_name;
     c->project_version = s_str.project_version;
     c->model = s_str.model;
     c->manufacturer = s_str.manufacturer;
-    c->bluetooth_proxy_feature_flags = XZG_BTPROXY_DEFAULT_FEATURES;
+    c->bluetooth_proxy_feature_flags = XZG_BLE_PROXY_DEFAULT_FEATURES;
     c->gatt = gatt;
     c->plat.now_ms = cb_now;
     c->plat.log = cb_log;
@@ -343,8 +343,8 @@ esp_err_t xzg_btproxy_start(const xzg_btproxy_config_t *cfg)
         .scanner_running = e_scanning, .now_ms = cb_now, .push = e_push };
     entities_init(&s_ent, &ec);
 
-    uint32_t stack = CONFIG_XZG_BTPROXY_TASK_STACK + (s_has_psk ? 2048 : 0);
-    if (xTaskCreate(api_task, "ble_proxy", stack, NULL, CONFIG_XZG_BTPROXY_TASK_PRIORITY, NULL) != pdPASS) {
+    uint32_t stack = CONFIG_XZG_BLE_PROXY_TASK_STACK + (s_has_psk ? 2048 : 0);
+    if (xTaskCreate(api_task, "ble_proxy", stack, NULL, CONFIG_XZG_BLE_PROXY_TASK_PRIORITY, NULL) != pdPASS) {
         ESP_LOGE(TAG, "api task failed");
         ble_scan_stop();
         heap_caps_free(s_srv);
@@ -355,26 +355,17 @@ esp_err_t xzg_btproxy_start(const xzg_btproxy_config_t *cfg)
     return ESP_OK;
 }
 
-bool xzg_btproxy_is_running(void) { return s_started; }
+bool xzg_ble_proxy_is_running(void) { return s_started; }
 
-esp_err_t xzg_btproxy_release_memory(void)
+esp_err_t xzg_ble_proxy_mdns_register(void)
 {
-    if (s_started) return ESP_ERR_INVALID_STATE;
-    log_heap("release pre");
-    esp_err_t e = ble_scan_release_memory();
-    log_heap("release post");
-    return e;
-}
-
-esp_err_t xzg_btproxy_mdns_register(void)
-{
-#if CONFIG_XZG_BTPROXY_MDNS
+#if CONFIG_XZG_BLE_PROXY_MDNS
     if (!s_started) return ESP_OK;
     char mac[13];
     snprintf(mac, sizeof mac, "%02x%02x%02x%02x%02x%02x", s_str.mac_raw[0], s_str.mac_raw[1], s_str.mac_raw[2],
              s_str.mac_raw[3], s_str.mac_raw[4], s_str.mac_raw[5]);
     mdns_txt_item_t txt[] = {
-        {"friendly_name", s_str.friendly_name[0] ? s_str.friendly_name : s_str.node}, {"version", XZG_BTPROXY_API_VERSION}, {"mac", mac},
+        {"friendly_name", s_str.friendly_name[0] ? s_str.friendly_name : s_str.node}, {"version", XZG_BLE_PROXY_API_VERSION}, {"mac", mac},
         {"platform", "ESP32"}, {"board", "esp32dev"}, {"network", s_str.network},
         {"api_encryption", "Noise_NNpsk0_25519_ChaChaPoly_SHA256"},
     };
@@ -387,7 +378,7 @@ esp_err_t xzg_btproxy_mdns_register(void)
 #endif
 }
 
-void xzg_btproxy_get_status(xzg_btproxy_status_t *o)
+void xzg_ble_proxy_get_status(xzg_ble_proxy_status_t *o)
 {
     memset(o, 0, sizeof *o);
     ble_scan_stats_t st;
@@ -404,7 +395,7 @@ void xzg_btproxy_get_status(xzg_btproxy_status_t *o)
     o->heap_largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
 }
 
-size_t xzg_btproxy_get_devices(xzg_btproxy_device_t *out, size_t max)
+size_t xzg_ble_proxy_get_devices(xzg_ble_proxy_device_t *out, size_t max)
 {
     dev_slot_t copy[DEV_MAX];
     portENTER_CRITICAL(&s_mux);
