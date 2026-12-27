@@ -1,5 +1,6 @@
 #include "soc/soc_caps.h"
 #include "ble_scan.h"
+#include "xzg_ble.h"
 #include <stdlib.h>
 #include <string.h>
 #include "esp_log.h"
@@ -123,6 +124,17 @@ esp_err_t ble_scan_start(const ble_scan_cfg_t *cfg)
     return ESP_OK;
 }
 
+esp_err_t ble_scan_set_active(bool active)
+{
+    if (s_cfg.active == active) return ESP_OK;
+    s_cfg.active = active;
+    if (!s_running || !s_synced) return ESP_OK;
+    ble_gap_disc_cancel();
+    const int rc = start_scan();
+    if (rc) { s_st.last_err = rc; ESP_LOGE(TAG, "scan mode %d", rc); }
+    return rc ? ESP_FAIL : ESP_OK;
+}
+
 esp_err_t ble_scan_stop(void)
 {
     if (!s_running) return ESP_ERR_INVALID_STATE;
@@ -133,7 +145,7 @@ esp_err_t ble_scan_stop(void)
     return nimble_port_deinit();   /* host+controller heap freed; restart is possible */
 }
 
-esp_err_t ble_scan_release_memory(void)
+esp_err_t xzg_ble_release_memory(void)
 {
     if (s_running) return ESP_ERR_INVALID_STATE;
 #if SOC_BT_CLASSIC_SUPPORTED

@@ -5,6 +5,9 @@ All notable changes to this component are documented here. The format follows
 
 ## [Unreleased]
 
+- Breaking: one naming scheme. Component `xzg_ble_component`, proxy header `xzg_ble_proxy.h`, prefix `xzg_ble_proxy_` / `XZG_BLE_PROXY_`,
+  Kconfig `CONFIG_XZG_BLE_PROXY_*`. The function that gives the Bluetooth memory back is `xzg_ble_release_memory()` in `xzg_ble.h`.
+
 ## [0.1.1] - 2026-12-22
 
 - About 6 KB less static RAM: the advertisement filter and ring and the GATT tables are allocated by the first start,
@@ -12,8 +15,6 @@ All notable changes to this component are documented here. The format follows
 
 ## [0.1.0] - 2026-12-13
 
-- Renamed from `esphome_bt_proxy` to `xzg_btproxy_esphome` (repo, component, header `xzg_btproxy_esphome.h`,
-  API prefix `xzg_btproxy_`/`XZG_BTPROXY_`, Kconfig `CONFIG_XZG_BTPROXY_*`). ESPHome wire protocol unchanged.
 - Distributed as a git dependency only (not published to the ESP Component Registry).
 - Initial release: ESPHome native API server (plaintext and Noise), advertisement forwarding with filtering,
   active GATT connections (services/read/write/notify/pair/unpair/clear cache), diagnostic entities,

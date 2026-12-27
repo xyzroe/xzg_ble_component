@@ -1,0 +1,1 @@
+cJSON 1.7.19 (MIT, https://github.com/DaveGamble/cJSON), only for host tests; in ESP-IDF it is the component espressif/cjson.

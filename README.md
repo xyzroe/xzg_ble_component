@@ -1,15 +1,15 @@
 <div align="center">
 
-# xzg_btproxy_esphome
+# xzg_ble_component
 
 **ESPHome Bluetooth proxy for ESP-IDF: turn an ESP32 into a remote Bluetooth adapter for Home Assistant (NimBLE).**
 
-<a href="https://github.com/xyzroe/xzg_btproxy_esphome/releases"><img src="https://img.shields.io/github/v/release/xyzroe/xzg_btproxy_esphome" alt="GitHub version"></img></a>
-<a href="https://github.com/xyzroe/xzg_btproxy_esphome/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/xyzroe/xzg_btproxy_esphome/ci.yml?label=ci" alt="CI"></img></a>
+<a href="https://github.com/xyzroe/xzg_ble_component/releases"><img src="https://img.shields.io/github/v/release/xyzroe/xzg_ble_component" alt="GitHub version"></img></a>
+<a href="https://github.com/xyzroe/xzg_ble_component/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/xyzroe/xzg_ble_component/ci.yml?label=ci" alt="CI"></img></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="License"></img></a>
 <a href="https://github.com/espressif/esp-idf"><img src="https://img.shields.io/badge/ESP--IDF-%E2%89%A5%206.1-red" alt="ESP-IDF"></img></a>
 <a href="#-supported-hardware"><img src="https://img.shields.io/badge/targets-ESP32%20%7C%20ESP32--S3-blue" alt="Targets"></img></a>
-<a href="https://github.com/xyzroe/xzg_btproxy_esphome/issues"><img src="https://img.shields.io/github/issues/xyzroe/xzg_btproxy_esphome" alt="GitHub Issues"></img></a>
+<a href="https://github.com/xyzroe/xzg_ble_component/issues"><img src="https://img.shields.io/github/issues/xyzroe/xzg_ble_component" alt="GitHub Issues"></img></a>
 
 </div>
 
@@ -38,7 +38,7 @@ The component has **no UI, no storage and no network-stack policy**: your applic
 - NimBLE enabled (`CONFIG_BT_NIMBLE_ENABLED=y`)
 - Dependency `espressif/mdns` (pulled automatically)
 - RAM: about 40 KB heap for the API server + Bluetooth stack; the rest is shared with your application
-- Implements ESPHome native API `XZG_BTPROXY_API_VERSION` (see header); it has to be raised when Home Assistant raises its minimum
+- Implements ESPHome native API `XZG_BLE_PROXY_API_VERSION` (see header); it has to be raised when Home Assistant raises its minimum
 
 ## 🚀 Quick start
 
@@ -46,8 +46,8 @@ Use the component as a git dependency in the `idf_component.yml` of your main co
 
 ```yaml
 dependencies:
-  xyzroe/xzg_btproxy_esphome:
-    git: https://github.com/xyzroe/xzg_btproxy_esphome.git
+  xyzroe/xzg_ble_component:
+    git: https://github.com/xyzroe/xzg_ble_component.git
     version: v0.1.1   # tag, branch or commit
 ```
 
@@ -62,16 +62,16 @@ CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3
 ```
 
 ```c
-#include "xzg_btproxy_esphome.h"
+#include "xzg_ble_proxy.h"
 
 // after the network stack is up (Wi-Fi/Ethernet netif initialised)
-xzg_btproxy_config_t cfg = XZG_BTPROXY_CONFIG_DEFAULT();
+xzg_ble_proxy_config_t cfg = XZG_BLE_PROXY_CONFIG_DEFAULT();
 cfg.node_name = "living-room-proxy";
 cfg.rssi_min = -95;
-ESP_ERROR_CHECK(xzg_btproxy_start(&cfg));
+ESP_ERROR_CHECK(xzg_ble_proxy_start(&cfg));
 
 // after mdns_init(): lets Home Assistant discover the proxy
-xzg_btproxy_mdns_register();
+xzg_ble_proxy_mdns_register();
 ```
 
 A complete Wi-Fi application is in [`examples/basic`](examples/basic).
@@ -85,7 +85,7 @@ flowchart LR
   API <--> G[GATT client]
   F --- N[NimBLE host]
   G --- N
-  APP[Your application] -->|xzg_btproxy_start + config| API
+  APP[Your application] -->|xzg_ble_proxy_start + config| API
 ```
 
 Your application owns Wi-Fi/Ethernet, settings and UI; the component owns the API server, advertisement filtering and GATT bridging.
@@ -95,22 +95,22 @@ Pure-C protocol, framing, filter and Noise code is separated from the NimBLE glu
 
 | Option | Default | Description |
 |---|---|---|
-| `XZG_BTPROXY` | y | Build the component (needs `BT_NIMBLE_ENABLED`; selects mbedTLS ChaCha20-Poly1305) |
-| `XZG_BTPROXY_MAX_CLIENTS` | 2 | Maximum simultaneous API clients (1-4, about 4.5 KB RAM each) |
-| `XZG_BTPROXY_TX_QUEUE` | 3072 | Per-client transmit queue size in bytes (1024-16384) |
-| `XZG_BTPROXY_TASK_STACK` | 7168 | API task stack in bytes (4096-16384); Noise adds about 2 KB automatically |
-| `XZG_BTPROXY_TASK_PRIORITY` | 4 | API task priority (1-20) |
-| `XZG_BTPROXY_MDNS` | y | mDNS advertisement support (needs `espressif/mdns`) |
+| `XZG_BLE_PROXY` | y | Build the component (needs `BT_NIMBLE_ENABLED`; selects mbedTLS ChaCha20-Poly1305) |
+| `XZG_BLE_PROXY_MAX_CLIENTS` | 2 | Maximum simultaneous API clients (1-4, about 4.5 KB RAM each) |
+| `XZG_BLE_PROXY_TX_QUEUE` | 3072 | Per-client transmit queue size in bytes (1024-16384) |
+| `XZG_BLE_PROXY_TASK_STACK` | 7168 | API task stack in bytes (4096-16384); Noise adds about 2 KB automatically |
+| `XZG_BLE_PROXY_TASK_PRIORITY` | 4 | API task priority (1-20) |
+| `XZG_BLE_PROXY_MDNS` | y | mDNS advertisement support (needs `espressif/mdns`) |
 
 ## 🔌 Integration API
 
-- `xzg_btproxy_start(const xzg_btproxy_config_t *)`: start the proxy; fill the config from `XZG_BTPROXY_CONFIG_DEFAULT()`
-- `xzg_btproxy_mdns_register()`: advertise `_esphomelib._tcp` (call after `mdns_init()` and after start)
-- `xzg_btproxy_get_status()`, `xzg_btproxy_get_devices()`: data for your own UI
+- `xzg_ble_proxy_start(const xzg_ble_proxy_config_t *)`: start the proxy; fill the config from `XZG_BLE_PROXY_CONFIG_DEFAULT()`
+- `xzg_ble_proxy_mdns_register()`: advertise `_esphomelib._tcp` (call after `mdns_init()` and after start)
+- `xzg_ble_proxy_get_status()`, `xzg_ble_proxy_get_devices()`: data for your own UI
 - `cfg.accept_cb`: connection filter callback (IP allow lists, ...)
-- `xzg_btproxy_release_memory()`: if the feature is off, call it early in `app_main()` to give about 100 KB of Bluetooth controller DRAM back to the heap (until the next reboot)
+- `xzg_ble_release_memory()` (`xzg_ble.h`): if the feature is off, call it early in `app_main()` to give about 100 KB of Bluetooth controller DRAM back to the heap (until the next reboot)
 
-All options are documented in [`include/xzg_btproxy_esphome.h`](include/xzg_btproxy_esphome.h).
+All options are documented in [`include/xzg_ble_proxy.h`](include/xzg_ble_proxy.h).
 
 ## 🧪 Tests
 

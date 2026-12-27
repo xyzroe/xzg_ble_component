@@ -38,8 +38,8 @@ typedef struct {
 esp_err_t ble_scan_start(const ble_scan_cfg_t *cfg);
 /* Stops the scan and the host (restartable). */
 esp_err_t ble_scan_stop(void);
-/* Permanently frees BT static RAM (cannot start again until reboot). Only when stopped. */
-esp_err_t ble_scan_release_memory(void);
+/* Passive / active scan without restarting the host (the proxy restarts it instead). */
+esp_err_t ble_scan_set_active(bool active);
 bool      ble_scan_is_running(void);
 void      ble_scan_get_stats(ble_scan_stats_t *out);
 

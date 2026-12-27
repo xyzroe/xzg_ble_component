@@ -18,6 +18,7 @@ jobs:
           make -f host_test/Makefile.frame test
           make -C host_test test
           make -C host_test -f Makefile.msgs test
+          SSL=/usr sh host_test/run_parse.sh
       - name: Server build (ASan)
         run: make -C host_test -f Makefile.server asan SSL=/usr
 
