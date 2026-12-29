@@ -1,0 +1,15 @@
+# New models of the parsers appear in the device list of the branch `images` (its README).
+name: device list
+
+on:
+  push:
+    branches: [main]
+    paths: ["parse/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  images:
+    uses: xyzroe/xzg_ble_component/.github/workflows/readme.yml@images
