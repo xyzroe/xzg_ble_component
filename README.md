@@ -126,20 +126,9 @@ Topics, discovery, REST, errors: [docs/BLE_INTERFACES.md](docs/BLE_INTERFACES.md
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-  HA[Home Assistant] <-->|ESPHome native API, TCP :6053, optional Noise| API[API server task]
-  API --> F[Filter / batching]
-  API <--> G[GATT client]
-  F --- N[NimBLE host]
-  G --- N
-  APP[Your application] -->|xzg_ble_proxy_start + config| API
-  N2[NimBLE scan] --> D[Decoders] --> C[Devices, repeats, presence] --> M[MQTT, HA + HOMEd discovery]
-  C --> R[REST, browser stream]
-  C --> A[Callback: automations]
-  APP -->|or xzg_ble_start + config| C
-```
+<p align="center"><img src="https://raw.githubusercontent.com/xyzroe/xzg_ble_component/main/docs/diagrams/architecture.svg" alt="Architecture: your application and Home Assistant above the proxy and the parser, both on the NimBLE host" width="480"></p>
 
+Home Assistant connects over the ESPHome native API (TCP 6053, optional Noise encryption).
 Your application owns Wi-Fi/Ethernet, settings and UI; the component owns the scan and what follows it.
 Pure-C protocol, decoder, device and discovery code is separated from the NimBLE glue so it can be tested on the host.
 
