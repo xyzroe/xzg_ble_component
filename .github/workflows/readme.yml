@@ -1,4 +1,5 @@
-# Rebuilds the device list of README.md from devices/*.png and the models the parsers of `main` know.
+# Checks the pictures and rebuilds the device list of README.md (.github/scripts/list.py).
+# Also called by main when its parsers change, so new models show up in the list.
 name: device list
 
 on:
@@ -6,93 +7,34 @@ on:
     branches: [images]
   pull_request:
     branches: [images]
+  workflow_call:
 
 permissions:
   contents: write
 
-concurrency:
-  group: device-list-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   readme:
     runs-on: ubuntu-latest
+    concurrency:
+      group: device-list-${{ github.event_name == 'pull_request' && github.ref || 'images' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'images' }}
+          fetch-depth: 0
       - uses: actions/checkout@v7
         with:
           ref: main
           path: .main
           sparse-checkout: parse
-      - name: Build the list
-        run: |
-          python3 - <<'PY'
-          import os, re, struct
-
-          def check(path):
-              """(problems, text chunks) of a PNG"""
-              d = open(path, "rb").read()
-              if d[:8] != b"\x89PNG\r\n\x1a\n":
-                  return ["not a PNG"], {}
-              chunks, i = [], 8
-              while i + 8 <= len(d):
-                  n = struct.unpack(">I", d[i:i + 4])[0]
-                  chunks.append((d[i + 4:i + 8], d[i + 8:i + 8 + n]))
-                  i += 12 + n
-              w, h, _, color = struct.unpack(">IIBB", chunks[0][1][:10])
-              text = dict(c.decode("latin1").split("\0", 1) for t, c in chunks if t == b"tEXt")
-              bad = []
-              if (w, h) != (400, 400):
-                  bad.append(f"{w} x {h} instead of 400 x 400")
-              if color not in (4, 6) and not any(t == b"tRNS" for t, _ in chunks):
-                  bad.append("no transparency")
-              if len(d) > 200 * 1024:
-                  bad.append("larger than 200 KB")
-              if text.get("Quality") == "soft":
-                  bad.append("small source, enlarged and soft")
-              return bad, text
-
-          src = {f: open(".main/parse/" + f).read() for f in os.listdir(".main/parse") if f.endswith(".c")}
-          table = src["ble_mibeacon.c"].split("MODEL[] = {")[1].split("\n};")[0]
-          models = set(re.findall(r'"([^"]+)"\}', table))
-          for s in src.values():
-              models |= set(re.findall(r'model = "([^"]+)"', s))
-          assert len(models) > 50, "the model table of main was not found"
-
-          rows, used, notes = [], set(), []
-          count = {"✅": 0, "⚠️": 0, "❌": 0}
-          for m in sorted(models, key=str.lower):
-              f = re.sub(r"[^A-Za-z0-9_.-]+", "-", m) + ".png"
-              mark, source = "❌", "—"
-              if os.path.isfile("devices/" + f):
-                  used.add(f)
-                  bad, text = check("devices/" + f)
-                  mark, source = "⚠️" if bad else "✅", text.get("Source", "—")
-                  if bad:
-                      notes.append(f"- {m}: {', '.join(bad)}")
-              count[mark] += 1
-              rows.append(f"| {m} | {mark} | {source} |")
-          unknown = sorted(set(os.listdir("devices")) - used)
-
-          out = [f"✅ picture is there ({count['✅']}) · ⚠️ there, but not up to the format ({count['⚠️']}) · ❌ no picture ({count['❌']})",
-                 "", "| Model | Picture | Source |", "|---|:---:|---|", *rows]
-          if notes:
-              out += ["", "<details><summary>What is wrong with ⚠️</summary>", "", *notes, "", "</details>"]
-          if unknown:
-              out += ["", "**Files that match no model (check the name):** " + ", ".join(f"`{f}`" for f in unknown)]
-          readme = open("README.md", encoding="utf-8").read()
-          a, b = "<!-- list:start -->", "<!-- list:end -->"
-          head, rest = readme.split(a)
-          open("README.md", "w", encoding="utf-8").write(head + a + "\n" + "\n".join(out) + "\n" + b + rest.split(b)[1])
-          summary = os.environ.get("GITHUB_STEP_SUMMARY")
-          if summary:
-              open(summary, "a").write("\n".join(out) + "\n")
-          PY
+      - run: pip install --quiet pillow
+      - run: python3 .github/scripts/list.py
       - name: Commit
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         run: |
-          git diff --quiet README.md && exit 0
+          git add devices status.json README.md
+          git diff --cached --quiet && exit 0
           git config user.name xyzroe
           git config user.email i@xyzroe.cc
-          git commit -qm "docs: update the device list" README.md
+          git commit -qm "docs: update the device list"
           git push -q

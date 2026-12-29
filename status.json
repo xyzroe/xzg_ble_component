@@ -1,0 +1,311 @@
+{
+ "CGC1.png": {
+  "sha": "750e69111106db9f32e4e126b24f206d6893bddd",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "CGD1.png": {
+  "sha": "a38f45551b6b32f4948383eff3a728c3926d75c6",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "CGDK2.png": {
+  "sha": "8e03a61092988860ce38e0b91bb92b5c5c6eb632",
+  "problems": [],
+  "notes": []
+ },
+ "CGDK3.png": {
+  "sha": "de702b9d81ace2c6367fefc195d7d23860bac42b",
+  "problems": [],
+  "notes": []
+ },
+ "CGG1.png": {
+  "sha": "7fe594fd7e13b71dadbcd70677d11a17b631e2e0",
+  "problems": [],
+  "notes": []
+ },
+ "CGG3.png": {
+  "sha": "4ae90820bad534edaab849b61c453996206b26c8",
+  "problems": [],
+  "notes": []
+ },
+ "CGH1.png": {
+  "sha": "73f14cec7299c343734906d3adab27483a84d76f",
+  "problems": [],
+  "notes": []
+ },
+ "CGPR1.png": {
+  "sha": "2ac02df3ca8ac608a33ee5df788356ccef9d1e51",
+  "problems": [],
+  "notes": []
+ },
+ "ES3.png": {
+  "sha": "f604f876faefe572a8b97eef700f7d535ee50f15",
+  "problems": [],
+  "notes": []
+ },
+ "HHCCJCY01.png": {
+  "sha": "d8e34a86021ed1199ab77fed9dd47e46fc2b0875",
+  "problems": [],
+  "notes": []
+ },
+ "HHCCPOT002.png": {
+  "sha": "7d488458f7edd8a6ec7c38d33f28e513ce629b61",
+  "problems": [],
+  "notes": []
+ },
+ "HS1BB.png": {
+  "sha": "ce91ffcb8c80c86e2d7106260dddfb07cf38c3f3",
+  "problems": [],
+  "notes": []
+ },
+ "JQJCY01YM.png": {
+  "sha": "a3f7528751ed6375c759f3975683134fbec2c9d6",
+  "problems": [],
+  "notes": []
+ },
+ "JTYJGD03MI.png": {
+  "sha": "390455ae8f7f8796a86d4367fb2f68d43578b168",
+  "problems": [],
+  "notes": []
+ },
+ "K9B-1BTN.png": {
+  "sha": "061ff826a4952254f75be88cc0c52127c8df66d8",
+  "problems": [],
+  "notes": []
+ },
+ "K9B-2BTN.png": {
+  "sha": "43ebbaf39f46ee9e42a99b1f8244d1e1427ffc63",
+  "problems": [],
+  "notes": []
+ },
+ "K9B-3BTN.png": {
+  "sha": "4cc062b52ff020caf73f5a53a589b828f02ed7c1",
+  "problems": [],
+  "notes": []
+ },
+ "K9BB-1BTN.png": {
+  "sha": "338e1ed6b370d2cbef55fd9ee675bf53b687c856",
+  "problems": [],
+  "notes": []
+ },
+ "KS1.png": {
+  "sha": "42171e7cf4f178839766d33271e936c92a41f471",
+  "problems": [],
+  "notes": []
+ },
+ "KS1BP.png": {
+  "sha": "096881f310211878d5631c0af2d9726bc5b3d80a",
+  "problems": [],
+  "notes": []
+ },
+ "KS2BB.png": {
+  "sha": "aa7f1887b57f21c082d8afdb9546588f28783605",
+  "problems": [],
+  "notes": []
+ },
+ "LYWSD02.png": {
+  "sha": "e66cc7a5b9778659ee558bf2c614df891c43ed6b",
+  "problems": [],
+  "notes": []
+ },
+ "LYWSD02MMC.png": {
+  "sha": "8a492f9d613949a38bee0468d5b103ec93bf7d8a",
+  "problems": [],
+  "notes": []
+ },
+ "LYWSD03MMC.png": {
+  "sha": "2c0da01a1b45fffb15c9fc23d03363e60b7dd0bb",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "LYWSDCGQ.png": {
+  "sha": "881083639d5d9b6037d6491b3642a960d4789960",
+  "problems": [],
+  "notes": []
+ },
+ "MCCGQ02HL.png": {
+  "sha": "41d66487af34f009220ec675cdcde3abb52e9659",
+  "problems": [],
+  "notes": []
+ },
+ "MHO-C303.png": {
+  "sha": "7f0f521785811c42bb597a749d71cc7ba2db1993",
+  "problems": [],
+  "notes": []
+ },
+ "MHOC401.png": {
+  "sha": "69a376df120f6bd4948ad383e1ca9f22c150c314",
+  "problems": [],
+  "notes": []
+ },
+ "MJTZC01YM.png": {
+  "sha": "adb3451629911e60bfc45659148db81b00d7ff0f",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "MJTZC02YM.png": {
+  "sha": "41af2b551679c5e2d979d2111da7e75096f5eca0",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "MJTZC03YM.png": {
+  "sha": "edf0f05e3a2863123c834035c961f0c6cd29b5e6",
+  "problems": [],
+  "notes": []
+ },
+ "MJTZC05YM.png": {
+  "sha": "aac5c7ab2eb06c02f9075bb1670ef6aff413ca9d",
+  "problems": [],
+  "notes": []
+ },
+ "MJWSD05MMC.png": {
+  "sha": "3e792da5de183e4dfd55174cdc880c2b6c752165",
+  "problems": [],
+  "notes": []
+ },
+ "MJWSD06MMC.png": {
+  "sha": "96acd76aa230ad1e0f74529b35f8702fa0ffccad",
+  "problems": [],
+  "notes": []
+ },
+ "MJWSD07MMC.png": {
+  "sha": "70f542c17df8d0d508923b891de8e4c41b29b912",
+  "problems": [],
+  "notes": []
+ },
+ "MJYD02YLA.png": {
+  "sha": "2e913529e2c71aba4ef55574cb0292701bfc9e1d",
+  "problems": [],
+  "notes": []
+ },
+ "MJZNZ018H.png": {
+  "sha": "9909cc47c14aa3f2ccfb2abd7b57189a9ed0ba9d",
+  "problems": [],
+  "notes": []
+ },
+ "MMC-T201-1.png": {
+  "sha": "b0b28ece0275e9c9a6971d84f2ef33e5555d330c",
+  "problems": [],
+  "notes": []
+ },
+ "MS1BB.png": {
+  "sha": "4eb73b88717d1a688112361364088e1e44750095",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "Mi-Body-Composition-Scale.png": {
+  "sha": "433f16dee5d9abcad9b2b800cc0a650948de5127",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "Mi-Scale.png": {
+  "sha": "27e30c69e935a1bdaa3f6bb23fe4391fc2de4c88",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "PS1BB.png": {
+  "sha": "191e4e969f3614976e46c0c5e2e95b479c446dbd",
+  "problems": [],
+  "notes": []
+ },
+ "PTX-F1.png": {
+  "sha": "c44c0a2de17acfd7e2eb7a6f410f35bc72205dd6",
+  "problems": [],
+  "notes": []
+ },
+ "PTX.png": {
+  "sha": "244ea1d6c41ca71f4f869e5e35229e8fcc773074",
+  "problems": [],
+  "notes": []
+ },
+ "RS1BB.png": {
+  "sha": "f7c322a7c213af6492cf5662bb8bd4db19d9673f",
+  "problems": [],
+  "notes": []
+ },
+ "RTCGQ02LM.png": {
+  "sha": "6ea5cf9ee7dfca40b862bab47aa2fbec48012f3a",
+  "problems": [],
+  "notes": []
+ },
+ "SJWS01LM.png": {
+  "sha": "cbfcc888447e798d751e1f389b97658d46ad40b6",
+  "problems": [],
+  "notes": []
+ },
+ "WX08ZM.png": {
+  "sha": "969f7462558a8fbb205fdd50f01f21072c4ba783",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "XMMF01JQD.png": {
+  "sha": "17361d5fad58876ce37de8d50da8cf77e4bf05cb",
+  "problems": [],
+  "notes": []
+ },
+ "XMOSB01XS.png": {
+  "sha": "0ee2e45ad678add81184c63eeb62cec8e46b0932",
+  "problems": [],
+  "notes": []
+ },
+ "XMPIRO2SXS.png": {
+  "sha": "5b20fb33c96872fcb4c8d5f99eb6e7c1227d1471",
+  "problems": [],
+  "notes": []
+ },
+ "XMWS01XS.png": {
+  "sha": "fb05e03e0aa897a76598de1e104287a13fb74e4b",
+  "problems": [],
+  "notes": []
+ },
+ "XMWSDJ04MMC.png": {
+  "sha": "a4debe36f6cc351ba9e751bd6934c8e7f98d3215",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "XMWXKG01LM.png": {
+  "sha": "db4cbefcf23b9618507ee742303429efc69257d8",
+  "problems": [],
+  "notes": []
+ },
+ "XMWXKG01YL.png": {
+  "sha": "d30f2df5e73ca357c8849aa9b261652cf4f65348",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "YLAI003.png": {
+  "sha": "cf606ab402ad74daf54b06b59d67e5f79c6f221f",
+  "problems": [],
+  "notes": [
+   "small source, soft"
+  ]
+ },
+ "YM-K1501.png": {
+  "sha": "aed6a4e18106b005fee53e58d897d479413f3ff8",
+  "problems": [],
+  "notes": []
+ }
+}
