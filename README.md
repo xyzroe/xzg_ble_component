@@ -10,14 +10,15 @@ This branch holds only pictures, no code.
 2. Make it a **400 x 400 PNG**, transparent background, the device centred, its longer side about 368 px.
 3. Name it as the model on the device card, with `-` instead of spaces and other special characters:
    `LYWSD03MMC.png`, `Mi-Scale.png`.
-4. Upload it to [`devices/`](devices) of the branch `images` and update the line of the model in the list below
-   (a pull request to `images`).
+4. Upload it to [`devices/`](devices) of the branch `images` (a pull request to `images`). The list below is
+   updated automatically, do not edit it.
 
 No firmware update is needed: the browser loads the picture the next time the page is opened.
 
 ## Devices
 
-✅ picture is there (45) · ⚠️ there, but not up to the format: the source is small, so it is enlarged and soft (12) · ❌ no picture (12)
+<!-- list:start -->
+✅ picture is there (45) · ⚠️ there, but not up to the format (12) · ❌ no picture (12)
 
 | Model | Picture | Source |
 |---|:---:|---|
@@ -90,5 +91,23 @@ No firmware update is needed: the browser loads the picture the next time the pa
 | YLYK01YL-VENFAN | ❌ | — |
 | YM-K1501 | ✅ | Xiaomi Mi Home |
 | YM-K1501EU | ❌ | — |
+
+<details><summary>What is wrong with ⚠️</summary>
+
+- CGC1: small source, enlarged and soft
+- CGD1: small source, enlarged and soft
+- LYWSD03MMC: small source, enlarged and soft
+- Mi Body Composition Scale: small source, enlarged and soft
+- Mi Scale: small source, enlarged and soft
+- MJTZC01YM: small source, enlarged and soft
+- MJTZC02YM: small source, enlarged and soft
+- MS1BB: small source, enlarged and soft
+- WX08ZM: small source, enlarged and soft
+- XMWSDJ04MMC: small source, enlarged and soft
+- XMWXKG01YL: small source, enlarged and soft
+- YLAI003: small source, enlarged and soft
+
+</details>
+<!-- list:end -->
 
 The pictures show third party products; the rights stay with their owners.
