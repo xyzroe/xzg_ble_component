@@ -24,6 +24,8 @@ No firmware update is needed: the browser loads the picture the next time the pa
 <!-- list:start -->
 ✅ picture is there (45) · ⚠️ there, but something is wrong (12) · ❌ no picture (12)
 
+What is wrong with a ⚠️ picture: [`status.json`](status.json).
+
 | Model | Picture |
 |---|:---:|
 | CGC1 | ⚠️ |
@@ -95,23 +97,6 @@ No firmware update is needed: the browser loads the picture the next time the pa
 | YLYK01YL-VENFAN | ❌ |
 | YM-K1501 | ✅ |
 | YM-K1501EU | ❌ |
-
-<details><summary>What is wrong with ⚠️</summary>
-
-- CGC1: small source, soft
-- CGD1: small source, soft
-- LYWSD03MMC: small source, soft
-- Mi Body Composition Scale: small source, soft
-- Mi Scale: small source, soft
-- MJTZC01YM: small source, soft
-- MJTZC02YM: small source, soft
-- MS1BB: small source, soft
-- WX08ZM: small source, soft
-- XMWSDJ04MMC: small source, soft
-- XMWXKG01YL: small source, soft
-- YLAI003: small source, soft
-
-</details>
 <!-- list:end -->
 
 The pictures show third party products; the rights stay with their owners.

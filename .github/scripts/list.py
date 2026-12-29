@@ -77,7 +77,7 @@ for f in sorted(os.listdir("devices")):
 json.dump(new, open("status.json", "w"), indent=1)
 open("status.json", "a").write("\n")
 
-rows, why, used, count = [], [], set(), {"✅": 0, "⚠️": 0, "❌": 0}
+rows, used, count = [], set(), {"✅": 0, "⚠️": 0, "❌": 0}
 for m in models():
     f = re.sub(r"[^A-Za-z0-9_.-]+", "-", m) + ".png"
     mark = "❌"
@@ -85,15 +85,12 @@ for m in models():
         used.add(f)
         issues = new[f]["problems"] + new[f]["notes"]
         mark = "⚠️" if issues else "✅"
-        if issues:
-            why.append(f"- {m}: {', '.join(issues)}")
     count[mark] += 1
     rows.append(f"| {m} | {mark} |")
 
 out = [f"✅ picture is there ({count['✅']}) · ⚠️ there, but something is wrong ({count['⚠️']}) · ❌ no picture ({count['❌']})",
+       "", "What is wrong with a ⚠️ picture: [`status.json`](status.json).",
        "", "| Model | Picture |", "|---|:---:|", *rows]
-if why:
-    out += ["", "<details><summary>What is wrong with ⚠️</summary>", "", *why, "", "</details>"]
 unknown = sorted(set(new) - used)
 if unknown:
     out += ["", "**Files that match no model (check the name):** " + ", ".join(f"`{f}`" for f in unknown)]
