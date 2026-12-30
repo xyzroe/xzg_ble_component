@@ -10,6 +10,7 @@
 #include "esp_timer.h"
 #include "ble_core.h"
 #include "ble_scan.h"
+#include "ble_pause.h"
 
 static const char *TAG = "ble";
 #define QLEN 24
@@ -25,6 +26,8 @@ static xzg_ble_config_t s_cfg;
 static char s_root[64];
 static QueueHandle_t s_q;
 static TaskHandle_t s_task;
+static ble_scan_cfg_t s_sc; // kept for the start after a pause
+static bool s_pause_scan;  // the scan ran when the pause began
 static volatile bool s_started;
 static bool s_running, s_search, s_active; // wanted and present kind of scan
 static const char *s_err;
@@ -58,11 +61,38 @@ static void scan_mode(void)
     s_err = stopped ? "scan" : NULL;
 }
 
+// xzg_ble_pause(): NimBLE off (its heap is free), the devices keep their values and stay online; worker only
+static void pause_step(void)
+{
+    const bp_do_t d = ble_pause_poll();
+    if (d == BP_STOP)
+    {
+        s_pause_scan = s_running;
+        if (s_running) ble_scan_stop();
+        s_running = false;
+        ble_pause_done(true);
+    }
+    else if (d == BP_START)
+    {
+        if (s_pause_scan)
+        {
+            s_sc.active = s_active;
+            const esp_err_t e = ble_scan_start(&s_sc);
+            s_running = e == ESP_OK;
+            s_err = e == ESP_OK ? NULL : e == ESP_ERR_NO_MEM ? "noMem" : "scan";
+            if (e != ESP_OK) ESP_LOGE(TAG, "scan after pause: %s", esp_err_to_name(e));
+        }
+        ble_heap_low_restart();
+        ble_pause_done(false);
+    }
+}
+
 static void check_heap(void)
 {
     if (!s_running || !ble_heap_low()) return;
     s_running = false;
     s_err = "noMem";
+    ble_pause_owner(NULL); // gone until the restart: a pause has nothing to free
     ble_scan_give_up();
     ble_dev_all_offline();
 }
@@ -94,6 +124,7 @@ static void worker(void *arg)
         ble_dev_tick();
         ble_store_tick();
         ble_cmd_tick();
+        pause_step();
         scan_mode();
         if (last - heap < 1000) continue;
         heap = last;
@@ -141,6 +172,7 @@ esp_err_t xzg_ble_start(const xzg_ble_config_t *cfg)
         sc.filter.dedupe_ms = 1000; // below REPEAT_MS in ble_dev.c
         sc.filter.batch_max = 1;    // a button must not wait for the next advertisement of somebody
         sc.on_adv = on_adv;
+        s_sc = sc;
         e = ble_scan_start(&sc);
         s_running = e == ESP_OK;
         if (e != ESP_OK)
@@ -158,6 +190,7 @@ esp_err_t xzg_ble_start(const xzg_ble_config_t *cfg)
         return ESP_ERR_NO_MEM;
     }
     s_started = true;
+    if (s_running) ble_pause_owner(s_task); // a parser that never scanned holds no heap of NimBLE: nothing to pause
     ESP_LOGI(TAG, "%d devices, heap %u -> %u", ble_dev_count(false), (unsigned)heap, (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     return e;
 }

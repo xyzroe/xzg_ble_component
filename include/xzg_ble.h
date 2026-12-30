@@ -15,6 +15,18 @@ extern "C" {
 // until the next restart. ESP_ERR_INVALID_STATE = Bluetooth runs.
 esp_err_t xzg_ble_release_memory(void);
 
+// Short pause of Bluetooth (proxy or parser, whichever runs) for a job that needs the heap, e.g. TLS on a board without PSRAM.
+// NimBLE host and controller are stopped, which gives their heap back (not the static memory, unlike xzg_ble_release_memory()):
+// the scan stops, GATT links are dropped (Home Assistant gets "disconnected") and the proxy closes its API clients, which
+// connect again after the resume. The values of the parser are kept, devices are not set offline.
+// Every ESP_OK and ESP_ERR_TIMEOUT needs one xzg_ble_resume(); nested pauses are counted. Bluetooth starts again when the last
+// one resumes, or by itself max_ms after the latest pause (0 = 120 s) even without the resume.
+// Waits until Bluetooth is stopped, at most wait_ms (0 = 5 s). ESP_OK = stopped; ESP_ERR_TIMEOUT = not yet, still asked for;
+// ESP_ERR_INVALID_STATE = Bluetooth does not run (nothing to free, no resume needed) or called from the component's own task.
+esp_err_t xzg_ble_pause(uint32_t max_ms, uint32_t wait_ms);
+void xzg_ble_resume(void);
+bool xzg_ble_paused(void); // stopped by xzg_ble_pause() right now
+
 #define BLE_NAME_BYTES 64  // name of a device in UTF-8, with the final zero
 #define BLE_ID_BYTES 13    // "a4c138010203": MAC without colons, lower case
 #define BLE_TEXT_BYTES 48  // text value, with the final zero

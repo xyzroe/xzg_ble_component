@@ -1,6 +1,6 @@
 # xzg_ble_component: ESPHome Bluetooth proxy (CONFIG_XZG_BLE_PROXY) and parser on the device (CONFIG_XZG_BLE_PARSE), both on NimBLE.
 # Only what is switched on is compiled; the headers in include/ are always exported.
-set(ble_srcs)
+set(ble_srcs "src/ble_pause.c") # always: xzg_ble_pause() says INVALID_STATE when nothing runs
 if(CONFIG_XZG_BLE_PROXY OR CONFIG_XZG_BLE_PARSE)
     list(APPEND ble_srcs "src/ble_filter.c" "src/ble_scan.c")
 endif()

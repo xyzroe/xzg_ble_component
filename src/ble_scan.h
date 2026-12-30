@@ -43,6 +43,8 @@ esp_err_t ble_scan_set_active(bool active);
 /* Free internal RAM is too small for the rest of the firmware for 10 s (CONFIG_XZG_BLE_LOW_HEAP, CONFIG_XZG_BLE_LOW_BLOCK).
  * Call about once a second from one task; false in the first minute, while the firmware still starts. */
 bool      ble_heap_low(void);
+/* After a pause: the check waits one minute again, as after the start. */
+void      ble_heap_low_restart(void);
 /* Stops Bluetooth and gives all its memory back; it can start again only after a restart. Not from the host task. */
 void      ble_scan_give_up(void);
 bool      ble_scan_is_running(void);

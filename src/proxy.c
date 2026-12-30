@@ -14,6 +14,8 @@
 #include "ble_scan.h"
 #include "entities.h"
 #include "gatt_nimble.h"
+#include "ble_pause.h"
+#include "xzg_ble.h"
 #if CONFIG_XZG_BLE_PROXY_MDNS
 #include "mdns.h"
 #endif
@@ -221,12 +223,54 @@ static void give_up(void)
     s_srv = NULL;
     s_rate = 0;
     portEXIT_CRITICAL(&s_mux);
+    ble_pause_owner(NULL);
+    if (xzg_ble_paused()) ble_pause_done(false); /* waiting callers stop waiting */
     api_server_stop(srv);
     ble_scan_give_up();
     free(srv);
     free(s_ring);
     s_ring = NULL;
     vTaskDelete(NULL);
+}
+
+/* xzg_ble_pause(): NimBLE off and the API server closed, so that both give their heap back; on again after the resume.
+ * Returns true while paused (the task then only waits). API task only. */
+static bool s_scan_before, s_api_down;
+static bool pause_step(void)
+{
+    const bp_do_t d = ble_pause_poll();
+    if (d == BP_STOP) {
+        s_scan_before = ble_scan_is_running();
+        if (s_scan_before) ble_scan_stop();
+        api_server_poll(s_srv, 0); /* GATT links of the stopped host: Home Assistant is told they are gone */
+        api_server_stop(s_srv);    /* clients reconnect after the resume */
+        portENTER_CRITICAL(&s_mux);
+        s_api_up = false;
+        s_rt = s_rh;
+        s_rate = 0;
+        portEXIT_CRITICAL(&s_mux);
+        s_api_down = true;
+        ble_pause_done(true);
+    } else if (d == BP_START) {
+        if (s_scan_before) {
+            const esp_err_t e = ble_scan_start(&s_scan_cfg);
+            if (e != ESP_OK) ESP_LOGE(TAG, "scan after pause: %s", esp_err_to_name(e));
+        }
+        ble_heap_low_restart();
+        ble_pause_done(false);
+    }
+    if (!xzg_ble_paused() && s_api_down) { /* until the network lets it */
+        static uint32_t last;
+        const uint32_t t = now_ms();
+        if (d == BP_START || t - last >= 3000) {
+            last = t;
+            const int rc = api_server_start(s_srv, &s_api_cfg);
+            if (rc < 0) ESP_LOGW(TAG, "api start after pause %d", rc);
+            else { s_api_down = false; s_api_up = true; }
+        }
+        if (s_api_down) return true;
+    }
+    return xzg_ble_paused();
 }
 
 static void api_task(void *arg)
@@ -243,7 +287,9 @@ static void api_task(void *arg)
     log_heap("api started");
     s_api_up = true;
     uint32_t last_rate = now_ms(), last_log = last_rate, last_heap = last_rate;
+    ble_pause_owner(xTaskGetCurrentTaskHandle());
     for (;;) {
+        if (pause_step()) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
         api_server_poll(s_srv, 40);
         for (;;) {
             uint8_t n = 0;
