@@ -5,6 +5,8 @@ All notable changes to this component are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-30
+
 - Fix: safer Bluetooth stop (stop, pause, give up). Discovery is cancelled and waited for (at most 300 ms), the host is
   stopped and the controller is disabled BEFORE the host, its HCI transport and its NPL event pool are freed.
   `nimble_port_deinit()` of ESP-IDF 6.1.1 frees the host first, so HCI events the controller still sent could find an
