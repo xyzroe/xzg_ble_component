@@ -5,6 +5,11 @@ All notable changes to this component are documented here. The format follows
 
 ## [Unreleased]
 
+- New: `xzg_ble_pause()` / `xzg_ble_resume()` / `xzg_ble_paused()`: a short pause of the proxy or the parser that gives the heap of
+  NimBLE back (host and controller, not the static memory), e.g. for TLS on boards without PSRAM. GATT links are dropped, API clients
+  of the proxy are closed and connect again, values of the parser are kept. Nested pauses are counted; Bluetooth starts again by
+  itself after `max_ms` when a resume is missing.
+
 ## [0.3.0] - 2026-12-27
 
 - About 10 KB less internal RAM for the proxy on boards with PSRAM: the API server and the advertisement ring go there.

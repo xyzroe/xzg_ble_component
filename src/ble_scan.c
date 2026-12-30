@@ -159,17 +159,20 @@ esp_err_t xzg_ble_release_memory(void)
 
 #define LOW_GRACE_MS 60000
 #define LOW_ROUNDS 10
+static uint32_t s_low_t0;
+static uint8_t s_low;
+void ble_heap_low_restart(void) { s_low_t0 = 0; s_low = 0; }
 bool ble_heap_low(void)
 {
-    static uint32_t t0;
-    static uint8_t low;
+    uint32_t t0 = s_low_t0;
+    uint8_t low = s_low;
     const uint32_t t = now_ms() | 1;
-    if (!t0) t0 = t;
+    if (!t0) s_low_t0 = t0 = t;
     if (t - t0 < LOW_GRACE_MS) return false;
     const int now = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     const int block = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     /* lasting, not the lowest value ever: a short dip while everything starts does no harm */
-    low = now < CONFIG_XZG_BLE_LOW_HEAP || block < CONFIG_XZG_BLE_LOW_BLOCK ? low + 1 : 0;
+    s_low = low = now < CONFIG_XZG_BLE_LOW_HEAP || block < CONFIG_XZG_BLE_LOW_BLOCK ? low + 1 : 0;
     if (low < LOW_ROUNDS) return false;
     ESP_LOGE(TAG, "not enough internal memory (%d bytes free, largest block %d): Bluetooth stops until the next restart", now, block);
     return true;
