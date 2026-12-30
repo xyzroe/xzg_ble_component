@@ -440,7 +440,11 @@ static int gap_cb(struct ble_gap_event *ev, void *arg)
 /* ------------------------------------------------------------------ host-thread commands */
 typedef struct { struct ble_npl_event ev; uint8_t kind; uint64_t addr; uint8_t addr_type; op_t op; } cmd_t;
 enum { C_CONNECT, C_DISCONNECT, C_OP, C_PAIR, C_UNPAIR };
-#define CMDQ_N 12
+/* Every queued command holds one event from the NPL pool the controller also needs for HCI events. */
+#ifndef CONFIG_XZG_BLE_GATT_CMDQ
+#define CONFIG_XZG_BLE_GATT_CMDQ 4
+#endif
+#define CMDQ_N CONFIG_XZG_BLE_GATT_CMDQ
 static uint8_t s_cmds;        /* waiting for the host task (guarded by s_mux). NimBLE asserts when its event pool is empty */
 
 static void cmd_run(struct ble_npl_event *e)

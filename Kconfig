@@ -39,6 +39,15 @@ menu "XZG BLE"
         default 4
         depends on XZG_BLE_PROXY
 
+    config XZG_BLE_GATT_CMDQ
+        int "GATT commands waiting for the BLE host"
+        range 1 12
+        default 4
+        help
+            Each waiting command borrows one event from the NimBLE NPL pool that the controller also
+            needs for HCI events; when the pool runs empty the controller asserts. Further commands are
+            refused (disconnects are always accepted).
+
     config XZG_BLE_PROXY_MDNS
         bool "mDNS advertisement support (needs espressif/mdns)"
         default y

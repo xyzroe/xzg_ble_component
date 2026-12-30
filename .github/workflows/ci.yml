@@ -24,6 +24,7 @@ jobs:
           SSL=/usr sh host_test/run_parse.sh
           sh host_test/run_core.sh
           sh host_test/run_mqtt.sh
+          sh host_test/run_scan_stop.sh
       - name: Server build (ASan)
         run: make -C host_test -f Makefile.server asan SSL=/usr
       - name: Python checks against the server
