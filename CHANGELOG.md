@@ -5,6 +5,16 @@ All notable changes to this component are documented here. The format follows
 
 ## [Unreleased]
 
+- Fix: safer Bluetooth stop (stop, pause, give up). Discovery is cancelled and waited for (at most 300 ms), the host is
+  stopped and the controller is disabled BEFORE the host, its HCI transport and its NPL event pool are freed.
+  `nimble_port_deinit()` of ESP-IDF 6.1.1 frees the host first, so HCI events the controller still sent could find an
+  empty pool (`assert npl_freertos_event_init` in btController). The memory is still freed and Bluetooth starts again.
+  Probable cause of the crash, it was not reproduced (#11).
+- Fix: switching the proxy between active and passive scan restarts the discovery only, not the whole Bluetooth
+  stack; a request for the mode already in use does nothing.
+- Change: at most 4 GATT commands wait for the BLE host (was 12, new option `CONFIG_XZG_BLE_GATT_CMDQ`), so they
+  cannot use up the NimBLE event pool the controller needs.
+
 ## [0.4.0] - 2026-12-30
 
 - New: `xzg_ble_pause()` / `xzg_ble_resume()` / `xzg_ble_paused()`: a short pause of the proxy or the parser that gives the heap of

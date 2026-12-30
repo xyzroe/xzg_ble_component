@@ -84,6 +84,7 @@ static void on_reset(int reason) { s_st.restarts++; s_st.last_err = reason; ESP_
 
 static void host_task(void *arg)
 {
+    (void)arg;
     nimble_port_run();
     nimble_port_freertos_deinit();
 }
@@ -126,25 +127,45 @@ esp_err_t ble_scan_start(const ble_scan_cfg_t *cfg)
     return ESP_OK;
 }
 
+static bool s_paused; /* scan held off by the host task for a connect attempt */
+
+/* Mode switch without restarting the stack: cancel and restart discovery only. Same mode -> nothing. */
 esp_err_t ble_scan_set_active(bool active)
 {
     if (s_cfg.active == active) return ESP_OK;
     s_cfg.active = active;
-    if (!s_running || !s_synced) return ESP_OK;
-    ble_gap_disc_cancel();
-    const int rc = start_scan();
+    if (!s_running || !s_synced || s_paused) return ESP_OK;   /* applied by the next start / resume */
+    int rc = ble_gap_disc_cancel();
+    if (rc && rc != BLE_HS_EALREADY) { s_st.last_err = rc; ESP_LOGW(TAG, "cancel %d", rc); }
+    rc = start_scan();
+    if (rc == BLE_HS_EALREADY || rc == BLE_HS_EBUSY) rc = 0;   /* a connect attempt owns the radio; resume restarts */
     if (rc) { s_st.last_err = rc; ESP_LOGE(TAG, "scan mode %d", rc); }
     return rc ? ESP_FAIL : ESP_OK;
 }
 
+#define DISC_STOP_WAIT_MS 300
+/* Teardown order matters: nimble_port_deinit() (IDF 6.1.1) frees the host, the HCI transport and the NPL
+ * event pool BEFORE it disables the controller, so HCI events the controller still delivers in that window
+ * can find an empty pool (assert npl_freertos_event_init in btController). Here: stop discovery and wait for
+ * it (bounded), stop the host, disable the controller, and only then free the host and the controller. */
 esp_err_t ble_scan_stop(void)
 {
     if (!s_running) return ESP_ERR_INVALID_STATE;
-    if (s_synced) ble_gap_disc_cancel();
-    s_running = false; s_synced = false;
+    if (s_synced) {
+        ble_gap_disc_cancel();
+        for (int i = 0; i < DISC_STOP_WAIT_MS / 10 && ble_gap_disc_active(); i++) vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    s_running = false; s_synced = false; s_paused = false;
     int rc = nimble_port_stop();
     if (rc != 0) ESP_LOGW(TAG, "nimble stop %d", rc);
-    return nimble_port_deinit();   /* host+controller heap freed; restart is possible */
+    esp_err_t e = esp_bt_controller_disable();
+    if (e != ESP_OK) {   /* not enabled: keep the stock order */
+        ESP_LOGW(TAG, "controller disable %s", esp_err_to_name(e));
+        return nimble_port_deinit();
+    }
+    e = esp_nimble_deinit();   /* host, transport, NPL pools: nothing feeds them any more */
+    if (e != ESP_OK) { ESP_LOGE(TAG, "host deinit %s", esp_err_to_name(e)); return e; }
+    return esp_bt_controller_deinit();   /* controller heap freed; restart is possible */
 }
 
 esp_err_t xzg_ble_release_memory(void)
@@ -196,7 +217,6 @@ void ble_scan_get_stats(ble_scan_stats_t *out)
 }
 
 /* Host task only: pause/resume the scan around a connect attempt (NimBLE refuses to connect while scanning). */
-static bool s_paused;
 void ble_scan_pause(void)
 {
     if (!s_running || !s_synced) return;

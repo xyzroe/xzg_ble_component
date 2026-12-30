@@ -170,9 +170,9 @@ static int e_push(void *c, uint16_t id, const uint8_t *b, size_t n)
 static void scanner_apply(bool on, int active)
 {
     bool run = ble_scan_is_running();
-    if (active >= 0 && (bool)active != s_scan_cfg.active) {
+    if (active >= 0 && (bool)active != s_scan_cfg.active) {   /* same mode again: nothing to do */
         s_scan_cfg.active = active;
-        if (run) { ble_scan_stop(); run = false; on = true; }
+        if (run) ble_scan_set_active(active);   /* discovery restart only, never the whole stack */
     }
     if (on && !run) {
         esp_err_t e = ble_scan_start(&s_scan_cfg);
