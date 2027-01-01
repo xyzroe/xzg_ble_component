@@ -72,18 +72,22 @@ typedef struct {
     uint32_t adv_batches_sent, adv_batches_dropped, advs_sent, advs_dropped, tx_overflow_closed;
 } api_server_stats_t;
 
+typedef struct {                   /* per-connection buffers */
+    noise_t noise;
+    uint8_t nbuf[3 + 4 + API_SERVER_RX_BODY_MAX + NOISE_TAG_LEN];
+    frame_rx_t rx;
+    uint8_t rx_buf[API_SERVER_RX_BODY_MAX];
+    uint8_t tx[API_SERVER_TX_CAP];
+} api_client_io_t;
+
 typedef struct {
     int fd;
     bool used, hello, closing, sub_adv, sub_raw, sub_conn_free, sub_states;
     uint32_t last_rx_ms, start_ms;
     uint8_t ns;                    /* Noise state: 0 first byte, 1 wait client hello, 2 wait handshake, 3 data */
-    uint16_t nhave;                /* bytes in nbuf */
-    noise_t noise;
-    uint8_t nbuf[3 + 4 + API_SERVER_RX_BODY_MAX + NOISE_TAG_LEN];
-    frame_rx_t rx;
-    uint8_t rx_buf[API_SERVER_RX_BODY_MAX];
+    uint16_t nhave;                /* bytes in io->nbuf */
     uint32_t tx_head, tx_len;
-    uint8_t tx[API_SERVER_TX_CAP];
+    api_client_io_t *io;           /* allocated when the client connects, freed when it goes: no RAM for empty slots */
 } api_client_t;
 
 typedef struct {
@@ -102,7 +106,7 @@ typedef struct {
     uint16_t port;
     api_server_stats_t stats;
     api_client_t clients[API_SERVER_MAX_CLIENTS];
-} api_server_t;   /* large (~40 KB): allocate statically or on heap */
+} api_server_t;   /* small; each connected client adds sizeof(api_client_io_t) (~TX_CAP + 1.5 KB) on the heap */
 
 /* Returns 0 on success, <0 on error (socket/bind/listen). */
 int api_server_start(api_server_t *s, const api_server_cfg_t *cfg);

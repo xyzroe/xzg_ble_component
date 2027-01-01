@@ -11,6 +11,7 @@
 #include <poll.h>
 #endif
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <time.h>
@@ -103,6 +104,9 @@ static void client_close(api_server_t *s, api_client_t *c) {
     close(c->fd);
     c->fd = -1;
     c->used = false;
+    free(c->io);
+    c->io = NULL;
+    c->tx_len = c->tx_head = 0;
     gatt_release_client(s, (int)(c - s->clients));
     s->stats.closed++;
     if (was && s->cfg.cb.adv_subscribers_changed) s->cfg.cb.adv_subscribers_changed(s->cfg.cb_ctx, api_server_adv_subscribers(s));
@@ -133,7 +137,7 @@ static void tx_flush(api_server_t *s, api_client_t *c) {
     while (c->tx_len) {
         uint32_t chunk = API_SERVER_TX_CAP - c->tx_head;
         if (chunk > c->tx_len) chunk = c->tx_len;
-        ssize_t r = send(c->fd, c->tx + c->tx_head, chunk, MSG_NOSIGNAL);
+        ssize_t r = send(c->fd, c->io->tx + c->tx_head, chunk, MSG_NOSIGNAL);
         if (r < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) return;
             c_kill(c); return;
@@ -151,8 +155,8 @@ static bool tx_raw(api_server_t *s, api_client_t *c, const uint8_t *tmp, size_t 
     uint32_t tail = (c->tx_head + c->tx_len) % API_SERVER_TX_CAP;
     uint32_t first = API_SERVER_TX_CAP - tail;
     if (first > n) first = (uint32_t)n;
-    memcpy(c->tx + tail, tmp, first);
-    memcpy(c->tx, tmp + first, n - first);
+    memcpy(c->io->tx + tail, tmp, first);
+    memcpy(c->io->tx, tmp + first, n - first);
     c->tx_len += (uint32_t)n;
     return true;
 }
@@ -164,7 +168,7 @@ static bool tx_frame(api_server_t *s, api_client_t *c, uint16_t type, const uint
         if (c->ns != 3 || len > NOISE_MAX_BODY) return false;
         size_t need = 3 + 4 + len + NOISE_TAG_LEN;
         if (API_SERVER_TX_CAP - c->tx_len < need) { tx_flush(s, c); if (API_SERVER_TX_CAP - c->tx_len < need) return false; }
-        int n = noise_encrypt_frame(&c->noise, type, body, len, tmp, sizeof tmp);
+        int n = noise_encrypt_frame(&c->io->noise, type, body, len, tmp, sizeof tmp);
         if (n < 0) return false;
         return tx_raw(s, c, tmp, (size_t)n);
     }
@@ -630,13 +634,13 @@ static void fail_noise(api_server_t *s, api_client_t *c, const char *txt) {
 static void noise_frame(api_server_t *s, api_client_t *c, const uint8_t *pl, size_t len) {
     if (c->ns == 1) {
         uint8_t out[3 + 1 + 64 + 24];
-        int n = noise_server_hello(&c->noise, s->cfg.name ? s->cfg.name : "", s->cfg.mac_address ? s->cfg.mac_address : "", out, sizeof out);
+        int n = noise_server_hello(&c->io->noise, s->cfg.name ? s->cfg.name : "", s->cfg.mac_address ? s->cfg.mac_address : "", out, sizeof out);
         if (n < 0 || !tx_raw(s, c, out, (size_t)n)) { c_kill(c); return; }
         c->ns = 2;
     } else if (c->ns == 2) {
         uint8_t out[3 + 1 + 48 + 40];
         int err = 0;
-        int n = noise_handshake(&c->noise, pl, len, out, sizeof out, &err);
+        int n = noise_handshake(&c->io->noise, pl, len, out, sizeof out, &err);
         if (n < 0) { c_kill(c); return; }
         tx_raw(s, c, out, (size_t)n);
         if (err) { s->stats.proto_errors++; logf_(s, "api: noise hs fail %d", err, 0); c->closing = true; return; }
@@ -644,9 +648,9 @@ static void noise_frame(api_server_t *s, api_client_t *c, const uint8_t *pl, siz
     } else {
         uint16_t type;
         size_t bl;
-        int rc = noise_decrypt_frame(&c->noise, pl, len, &type, c->rx_buf, sizeof c->rx_buf, &bl);
+        int rc = noise_decrypt_frame(&c->io->noise, pl, len, &type, c->io->rx_buf, sizeof c->io->rx_buf, &bl);
         if (rc) { s->stats.proto_errors++; c_kill(c); return; }
-        frame_t f = {type, c->rx_buf, bl};
+        frame_t f = {type, c->io->rx_buf, bl};
         on_frame(s, c, &f);
     }
 }
@@ -658,18 +662,18 @@ static void noise_feed(api_server_t *s, api_client_t *c, const uint8_t *p, size_
             if (p[off] != 1) { fail_noise(s, c, "Bad indicator byte"); return; } /* plaintext client */
             c->ns = 1;
         }
-        size_t want = c->nhave < 3 ? 3 - c->nhave : 3 + (((size_t)c->nbuf[1] << 8) | c->nbuf[2]) - c->nhave;
+        size_t want = c->nhave < 3 ? 3 - c->nhave : 3 + (((size_t)c->io->nbuf[1] << 8) | c->io->nbuf[2]) - c->nhave;
         size_t take = len - off < want ? len - off : want;
-        memcpy(c->nbuf + c->nhave, p + off, take);
+        memcpy(c->io->nbuf + c->nhave, p + off, take);
         c->nhave += (uint16_t)take; off += take;
         if (c->nhave == 3) {
-            size_t pl = ((size_t)c->nbuf[1] << 8) | c->nbuf[2];
-            if (c->nbuf[0] != 1 || 3 + pl > sizeof c->nbuf) { fail_noise(s, c, "Bad packet"); return; }
+            size_t pl = ((size_t)c->io->nbuf[1] << 8) | c->io->nbuf[2];
+            if (c->io->nbuf[0] != 1 || 3 + pl > sizeof c->io->nbuf) { fail_noise(s, c, "Bad packet"); return; }
         }
-        if (c->nhave >= 3 && c->nhave == 3 + (((size_t)c->nbuf[1] << 8) | c->nbuf[2])) {
+        if (c->nhave >= 3 && c->nhave == 3 + (((size_t)c->io->nbuf[1] << 8) | c->io->nbuf[2])) {
             size_t pl = c->nhave - 3;
             c->nhave = 0;
-            noise_frame(s, c, c->nbuf + 3, pl);
+            noise_frame(s, c, c->io->nbuf + 3, pl);
         }
     }
 }
@@ -688,11 +692,11 @@ static void client_read(api_server_t *s, api_client_t *c) {
         if (s->cfg.noise_psk) { noise_feed(s, c, buf, (size_t)r); continue; }
         size_t off = 0;
         while (off < (size_t)r && !c->closing) {
-            int used = frame_rx_feed(&c->rx, buf + off, (size_t)r - off);
+            int used = frame_rx_feed(&c->io->rx, buf + off, (size_t)r - off);
             if (used < 0) { s->stats.proto_errors++; c_kill(c); return; }
             off += (size_t)used;
             frame_t f;
-            if (frame_rx_get(&c->rx, &f)) { on_frame(s, c, &f); frame_rx_next(&c->rx); }
+            if (frame_rx_get(&c->io->rx, &f)) { on_frame(s, c, &f); frame_rx_next(&c->io->rx); }
             else if (used == 0) break;
         }
     }
@@ -710,6 +714,8 @@ static void accept_all(api_server_t *s) {
             else if (!c) c = &s->clients[i];
         }
         if (!c || used >= s->cfg.max_clients) { close(fd); s->stats.rejected++; continue; }
+        api_client_io_t *io = calloc(1, sizeof *io);
+        if (!io) { close(fd); s->stats.rejected++; logf_(s, "api: no memory for a client (%d B)", (int)sizeof *io, 0); continue; }
         set_nb(fd);
         int one = 1;
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
@@ -717,11 +723,12 @@ static void accept_all(api_server_t *s) {
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
 #endif
         memset(c, 0, sizeof *c);
+        c->io = io;
         c->fd = fd;
         c->used = true;
         c->last_rx_ms = c->start_ms = now(s);
-        if (s->cfg.noise_psk) noise_session_init(&c->noise, s->cfg.noise_crypto, s->cfg.noise_psk);
-        frame_rx_init(&c->rx, c->rx_buf, sizeof c->rx_buf, sizeof c->rx_buf);
+        if (s->cfg.noise_psk) noise_session_init(&c->io->noise, s->cfg.noise_crypto, s->cfg.noise_psk);
+        frame_rx_init(&c->io->rx, c->io->rx_buf, sizeof c->io->rx_buf, sizeof c->io->rx_buf);
         s->stats.accepted++;
         logf_(s, "api: client +%d", (int)used + 1, 0);
     }
