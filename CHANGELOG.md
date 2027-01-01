@@ -5,6 +5,13 @@ All notable changes to this component are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-02
+
+- Change: the proxy allocates the buffers of an API client (noise state, receive and transmit queue, ~4.6 KB with
+  the default 3 KB queue) when the client connects and frees them when it goes. Before, all client slots were
+  reserved when the proxy started: a 9.3 KB block on a default ESP32 build, with no client connected. A client that
+  cannot get the memory is rejected and logged (#14, xyzroe/XZG#371).
+
 ## [0.4.1] - 2026-12-30
 
 - Fix: safer Bluetooth stop (stop, pause, give up). Discovery is cancelled and waited for (at most 300 ms), the host is
